@@ -1,3 +1,5 @@
+const CONFIDENCE_THRESHOLD = 0.5;
+
 let capture;
 let posenet;
 let singlePose;
@@ -43,7 +45,9 @@ function draw() {
     if (singlePose && singlePose.keypoints) {
         for (let i = 0; i < singlePose.keypoints.length; i++) {
             let keypoint = singlePose.keypoints[i];
-            ellipse(keypoint.position.x, keypoint.position.y, 17, 17);
+            if (keypoint.score >= CONFIDENCE_THRESHOLD) {
+                ellipse(keypoint.position.x, keypoint.position.y, 17, 17);
+            }
         }
     }
      // Draw skeleton (bones) if available
@@ -57,7 +61,9 @@ function draw() {
 
             // Check if both partA and partB have valid positions
             if (partA.position && partB.position) {
-                line(partA.position.x, partA.position.y, partB.position.x, partB.position.y);
+                if (partA.score >= CONFIDENCE_THRESHOLD && partB.score >= CONFIDENCE_THRESHOLD) {
+                    line(partA.position.x, partA.position.y, partB.position.x, partB.position.y);
+                }
             } else {
                 console.log("Invalid part detected:", partA, partB);
             }
