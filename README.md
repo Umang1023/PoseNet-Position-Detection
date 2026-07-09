@@ -1,52 +1,59 @@
-# Gesture Recognition for Interaction: Pose Detection using PoseNet
+# Pose Detection using PoseNet
 
 ## Overview
-This project demonstrates the power of real-time pose detection and lays the groundwork for a more impactful gesture recognition system, including **Sign Language Interpretation**. By leveraging **PoseNet**, a deep learning model, this application detects human body keypoints and provides interactive feedback, making it a potential solution for developing systems like gesture-based controls or communication aids for people with hearing or speech impairments.
+This project is a browser-based, real-time human pose detection and visualization tool. It uses **PoseNet** (via ml5.js) to detect body keypoints from a webcam feed and renders them as an overlay — red dots for keypoints and yellow lines for the skeleton — on a mirrored video canvas.
 
-**Technologies Used:**
-- **JavaScript (ml5.js)**
-- **PoseNet** (Machine Learning Model for Pose Detection)
-- **HTML/CSS**
-- **p5.js** (For drawing and animation)
+**Current capability:** pose detection and visualization only. There is no gesture recognition or sign language interpretation implemented in this repository today. Those are long-term goals — see [Future Improvements](#future-improvements-scope-of-gesture-recognition) below for what that would require.
+
+**Technologies used:**
+- **p5.js** 0.7.3 (canvas rendering, webcam capture)
+- **ml5.js** 0.2.3 (`ml5.poseNet`, wrapping TensorFlow.js PoseNet)
+- **PoseNet** — 17-keypoint pose estimation model
+- **HTML** — single static page, no CSS or build tooling
 
 ## Features
-- **Real-time Pose Detection**: Detects and visualizes key body parts (17 points) using the PoseNet model.
-- **Skeleton Visualization**: Draws lines between detected keypoints, mimicking the human skeleton for easier analysis.
-- **Interactive Visualization**: A real-time canvas that updates with the live webcam feed.
-- **User-friendly Interface**: Simple design with visual feedback through keypoint and skeleton drawings.
+- **Real-time pose detection**: detects and visualizes PoseNet's 17 body keypoints.
+- **Confidence-based filtering**: keypoints and skeleton segments below a 0.5 confidence score are hidden to reduce visual jitter.
+- **Skeleton visualization**: draws lines between detected keypoints.
+- **Mirrored video**: the feed is flipped horizontally so it behaves like a front-facing camera.
+- **Loading and error feedback**: the canvas shows "Waiting for camera access...", "Loading pose model...", or a specific error message (e.g. camera permission denied, or camera unsupported in this browser) instead of failing silently.
 
 ## Setup Instructions
-To run this project locally, follow the steps below:
 
-1. **Clone the Repository**:
-git clone https://github.com/your-username/pose-detection-gesture-recognition.git
+1. **Clone the repository:**
+   ```
+   git clone https://github.com/Umang1023/PoseNet-Position-Detection.git
+   ```
 
-2. **Install Dependencies**:
-- This project uses **ml5.js** and **p5.js**, which are included via CDN links in the HTML file. No additional installation is necessary.
+2. **Dependencies:**
+   p5.js, p5.dom, and ml5.js are loaded via CDN links in `index.html` — no local install is required.
 
-3. **Run the Project**:
-- Open the `index.html` file in a web browser to start the project. The webcam feed will start automatically, and the pose detection model will begin identifying keypoints.
+3. **Run the project:**
+   Serve the folder with a local HTTP server rather than opening `index.html` directly by double-clicking it. For example:
+   ```
+   npx serve .
+   ```
+   or
+   ```
+   python -m http.server
+   ```
+   Then open the printed `localhost` URL in your browser. Running from `file://` is not recommended — some browsers restrict camera access outside a served context, and `index.html` loads `sketch.js` via an absolute path (`/sketch.js`) that only resolves correctly when served from the project's root.
 
-4. **Compatibility**:
-- Ensure that your browser supports WebGL and access to the webcam for real-time performance.
+4. **Compatibility:**
+   Requires a browser with WebGL and `getUserMedia` (webcam) support. If either is unavailable, or camera permission is denied, the canvas displays an explanatory message instead of a blank screen.
 
 ## Usage
-1. Open the project in your browser, and allow camera access.
-2. The PoseNet model will detect the body keypoints in real-time.
-3. Red dots will appear over your body's keypoints (head, shoulders, elbows, etc.).
-4. Skeleton lines will connect these keypoints, providing a skeleton overlay.
-5. The system is optimized to track the keypoints and visualize them on the screen.
-
-### Example:
-Here's an example of how the keypoints and skeleton are visualized:
-- **Head**: Topmost keypoint
-- **Shoulders**: Detects both left and right shoulder keypoints
-- **Elbows & Wrists**: Visible along with arms connecting from shoulders to wrists
+1. Open the served page and allow camera access when prompted.
+2. While the PoseNet model loads, a "Loading pose model..." message is shown.
+3. Once ready, red dots appear over detected keypoints (head, shoulders, elbows, wrists, etc.) with a confidence score of at least 0.5.
+4. Yellow skeleton lines connect keypoint pairs that both meet that same confidence threshold.
+5. If camera access is denied or unsupported, an error message is shown in place of the video.
 
 ## Future Improvements (Scope of Gesture Recognition)
-While the current project focuses on pose detection, the long-term goal is to enhance this system by developing a **Gesture Recognition for Interaction**. The project will evolve into a more advanced system capable of interpreting sign language, which can be valuable for:
-- **Sign Language Interpretation**: A system for real-time translation of sign language gestures into text or speech.
-- **Gesture-Based Control**: Enabling devices or systems to be controlled by gestures.
-- **Assistive Technology for Mute and Deaf Individuals**: Helping people with communication challenges interact more naturally with technology.
+The current project is limited to pose detection and visualization. Extending it toward gesture or sign language recognition would require substantial additional work not yet started, such as:
+- **Gesture classification**: interpreting sequences of poses/keypoints as discrete gestures.
+- **Sign language interpretation**: recognizing hand shapes and motion patterns, which likely requires a hand/finger-tracking model in addition to PoseNet (PoseNet's 17 keypoints do not include individual fingers).
+- **Gesture-based control**: mapping recognized gestures to application or device actions.
+- **Assistive technology use cases**: applying the above to communication aids for people with hearing or speech impairments.
 
-
+These are documented here as direction, not as implemented features.

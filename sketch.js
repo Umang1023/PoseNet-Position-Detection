@@ -2,6 +2,7 @@ const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 500;
 const TARGET_FRAME_RATE = 30;
 
+// Keypoints/segments below this score are hidden to reduce jitter from low-confidence detections.
 const CONFIDENCE_THRESHOLD = 0.5;
 const KEYPOINT_DIAMETER = 17;
 const SKELETON_STROKE_WEIGHT = 2;
@@ -19,6 +20,12 @@ let currentSkeleton;
 let isModelReady = false;
 let cameraError = null;
 
+/**
+ * Requests camera access, then initializes the video capture and PoseNet model.
+ * Falls back to an on-canvas error message (via draw()) if the browser lacks
+ * camera support or the user denies permission, since p5.js has no error
+ * callback for a failed createCapture().
+ */
 function setup() {
     createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
     frameRate(TARGET_FRAME_RATE);
@@ -35,10 +42,10 @@ function setup() {
             videoCapture = createCapture(VIDEO);
             videoCapture.size(CANVAS_WIDTH, CANVAS_HEIGHT);
             videoCapture.hide();
+            // modelLoaded fires once PoseNet finishes initializing; isModelReady
+            // gates rendering in draw() until then.
             poseNet = ml5.poseNet(videoCapture, modelLoaded);
 
-            // Yes, exactly! In your case, the callback function (modelLoaded) that prints "Model has loaded" will only be executed after the PoseNet deep learning (DL) model has been completely loaded.
-            // Knowns Asynchronous Loading
             poseNet.on('pose', handlePoseResults);
         })
         .catch(() => {
@@ -46,6 +53,10 @@ function setup() {
         });
 }
 
+/**
+ * Stores the most recent detection as the active pose and skeleton.
+ * @param {Array<Object>} poses - Poses reported by PoseNet for the current frame.
+ */
 function handlePoseResults(poses) {
     if (poses.length > 0) {
         currentPose = poses[0].pose;
@@ -53,11 +64,17 @@ function handlePoseResults(poses) {
     }
 }
 
+/** Marks the PoseNet model as ready so draw() can start rendering detections. */
 function modelLoaded() {
     console.log('Model has loaded');
     isModelReady = true;
 }
 
+/**
+ * Renders the current frame: a status message while camera/model
+ * initialization is in progress or has failed, otherwise the mirrored
+ * video with pose overlays.
+ */
 function draw() {
     if (cameraError) {
         drawStatusMessage(cameraError, ERROR_TEXT_COLOR);
@@ -75,14 +92,15 @@ function draw() {
     }
 
     drawMirroredVideo();
-
-    // Check if singlePose and keypoints are available
     drawKeypoints(currentPose);
-
-     // Draw skeleton (bones) if available
-     drawSkeleton(currentSkeleton);
+    drawSkeleton(currentSkeleton);
 }
 
+/**
+ * Draws a centered message on a cleared background.
+ * @param {string} message - Text to display.
+ * @param {number[]} color - RGB values used as the fill color.
+ */
 function drawStatusMessage(message, color) {
     background(0);
     fill(...color);
@@ -90,14 +108,18 @@ function drawStatusMessage(message, color) {
     text(message, width / 2, height / 2);
 }
 
+/** Draws the webcam feed mirrored horizontally, like a front-facing camera. */
 function drawMirroredVideo() {
-    // Flip the video horizontally for mirror effect
     translate(width, 0);
     scale(-1, 1);
 
     image(videoCapture, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 }
 
+/**
+ * Draws an ellipse for each keypoint that meets the confidence threshold.
+ * @param {Object} [pose] - A PoseNet pose object, if one has been detected yet.
+ */
 function drawKeypoints(pose) {
     if (!pose || !pose.keypoints) return;
 
@@ -109,14 +131,19 @@ function drawKeypoints(pose) {
     }
 }
 
+/**
+ * Draws a line for each skeleton segment whose endpoints meet the
+ * confidence threshold and have position data.
+ * @param {Array<Array<Object>>} [skeletonSegments] - PoseNet skeleton segments, if available yet.
+ */
 function drawSkeleton(skeletonSegments) {
     if (!skeletonSegments || skeletonSegments.length === 0) return;
 
-    stroke(...SKELETON_COLOR); // Set color for skeleton lines
+    stroke(...SKELETON_COLOR);
     strokeWeight(SKELETON_STROKE_WEIGHT);
 
     for (const [partA, partB] of skeletonSegments) {
-        // Check if both partA and partB have valid positions
+        // PoseNet may omit position data for keypoints it couldn't locate; skip those segments.
         if (partA.position && partB.position) {
             if (partA.score >= CONFIDENCE_THRESHOLD && partB.score >= CONFIDENCE_THRESHOLD) {
                 line(partA.position.x, partA.position.y, partB.position.x, partB.position.y);
