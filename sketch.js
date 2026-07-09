@@ -6,7 +6,7 @@ let skeleton;
 function setup() {
     createCanvas (800, 500);
     frameRate(30)
-    // capture = createCapture(VIDEO)
+    capture = createCapture(VIDEO)
     capture.size(800, 500);
     capture.hide();
     posenet = ml5.poseNet(capture, modelLoaded);
