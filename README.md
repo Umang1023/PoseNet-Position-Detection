@@ -37,7 +37,7 @@ This project is a browser-based, real-time human pose detection and visualizatio
    ```
    python -m http.server
    ```
-   Then open the printed `localhost` URL in your browser. Running from `file://` is not recommended — some browsers restrict camera access outside a served context, and `index.html` loads `sketch.js` via an absolute path (`/sketch.js`) that only resolves correctly when served from the project's root.
+   Then open the printed `localhost` URL in your browser. Running from `file://` is still not recommended — some browsers restrict camera access outside a served context. (`index.html` loads `sketch.js` via a relative path, so the script itself loads correctly either way.)
 
 4. **Compatibility:**
    Requires a browser with WebGL and `getUserMedia` (webcam) support. If either is unavailable, or camera permission is denied, the canvas displays an explanatory message instead of a blank screen.
