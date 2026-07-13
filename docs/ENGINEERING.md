@@ -51,6 +51,7 @@ This document defines how this project is built. Every recommendation below is j
 - Anything tunable belongs in `constants.js`, never hardcoded in a logic file.
 - Rendering decides nothing about what counts as "detected" beyond the confidence score it's handed — that's the detection module's job. This is the seam gesture recognition will use.
 - New modules are introduced only when an actual second concern needs the same kind of data or behavior an existing module provides — never speculatively — and must fit the existing one-directional dependency graph rather than create a new cross-cutting shortcut.
+- Perception data crosses module and persistence boundaries only as perception frames, as defined in the [Perception Frame Schema](specifications/perception-frame-schema.md). Provider objects never leave the provider adapter.
 
 ## Naming Conventions
 
