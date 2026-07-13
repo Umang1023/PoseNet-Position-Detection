@@ -72,11 +72,11 @@ Move from one file conflating camera access, model integration, rendering, and a
 
 ### PR5 — Extract `poseNet.js` + introduce `state.js`
 
-- **Objective:** Move PoseNet initialization and pose-event handling into `js/poseNet.js`; introduce `js/state.js` for data that must now cross independently-timed code paths.
-- **Scope:** `poseNet.js` exports a function that starts PoseNet and writes results via `state.js`'s setters. `state.js` exports getter/setter functions for current pose, current skeleton, model-ready flag, and camera error (consolidated here from its ad hoc home in `main.js`). `draw()` reads from `state.js` instead of local variables.
-- **Expected files:** new `js/poseNet.js`, new `js/state.js`, `js/main.js`, a small call-site change in `js/camera.js`.
+- **Objective:** Extract the provider adapter (`js/poseNet.js` at this stage) and introduce `js/state.js` holding the latest perception frame, per [ADR-0001](adr/0001-perception-frame-contract.md).
+- **Scope:** The adapter wraps the existing PoseNet integration and converts its output into perception frames conforming to `docs/specifications/perception-frame-schema.md` (including a transitional `posenet-17` topology descriptor), writing them via `state.js`'s setters. `state.js` exports getter/setter functions for the latest frame, model-ready flag, and camera error (consolidated here from `main.js`). `draw()` reads frames from `state.js` instead of local variables, deriving skeleton segments from the topology descriptor's connections rather than the provider's skeleton array. The provider swap to BlazePose ([ADR-0002](adr/0002-initial-body-pose-provider.md)) is **not** part of this PR; it follows as its own PR once this seam exists, replacing the adapter's internals and name.
+- **Expected files:** new `js/poseNet.js` (provider adapter + topology descriptor constant), new `js/state.js`, `js/main.js`, a small call-site change in `js/camera.js`.
 - **Risks:** The largest file-count PR in this milestone, and the first to change how data flows even though what happens doesn't change — review should specifically verify read/write timing is unchanged. Confirm no generic detector abstraction was introduced (per Non-goals in `docs/ARCHITECTURE.md`).
-- **Manual testing:** Loading state, model-ready transition, and pose/skeleton rendering identical to before; confidence filtering still works; no unused fields left in `state.js`.
+- **Manual testing:** Loading state, model-ready transition, and pose/skeleton rendering identical to before; confidence filtering still works; no unused fields left in `state.js`; emitted frames spot-checked against the schema (capture-time timestamp, normalized coordinates, dense landmark array).
 - **Dependencies:** PR4.
 
 ### PR6 — Extract `renderer.js`
@@ -126,9 +126,12 @@ PR2 and PR3 both only depend on PR1 and could proceed in parallel; they're seque
 Excluded from this roadmap, and why:
 
 - **Gesture recognition / sign-language interpretation.** New feature work requiring a hand/finger-tracking model in addition to PoseNet — a separate scope, not a continuation of this modularization.
-- **Generic detector abstraction.** Deferred until a second model actually exists; building it now would be exactly the premature generalization `docs/ENGINEERING.md` warns against.
+- **Generic detector abstraction.** Deferred until a second model actually exists; building it now would be exactly the premature generalization `docs/ENGINEERING.md` warns against. (The perception frame contract, [ADR-0001](adr/0001-perception-frame-contract.md), is a data contract, not this abstraction.)
 - **p5 instance mode.** No concrete technical need identified for this project today; revisit only if a second concurrent sketch or an isolated-testing requirement arises.
-- **Model upgrades (p5.js / ml5.js version bumps).** A separate decision with its own risk profile, unrelated to file organization.
+- **Provider migration to BlazePose and the accompanying ml5 upgrade.** Decided in [ADR-0002](adr/0002-initial-body-pose-provider.md) — no longer an open question — but sequenced outside this roadmap's PRs: it lands as its own PR at the provider-adapter seam established by PR5/PR6. p5.js version bumps remain a separate, undecided item.
+- **Multi-model composition (pose + hands + face).** Requires a compositor joining independently-timed landmarker outputs into coherent frames. Trigger: when hand/face tracking work begins for the sign-language milestone.
+- **Shared frame-history buffer.** Temporal consumers own their own buffers until a second such consumer exists. Trigger: the second consumer needing frame history.
+- **Session-file format specification.** Persisted recordings need a self-describing file format (see the schema's persistence principles). Trigger: when session recording is implemented.
 - **Configuration controls / model selection UI.** No control exists yet to build a UI for; `ui.js` is structured so this becomes a small additive change later, not a redesign.
 - **Runtime statistics / performance metrics.** An additive future module, not part of restructuring the current code.
 - **Session recording / pose data export.** New feature work with its own data-format and UI decisions, out of scope for a structural roadmap.
