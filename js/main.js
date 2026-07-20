@@ -151,3 +151,9 @@ function drawSkeleton(skeletonSegments) {
         }
     }
 }
+
+// p5.js global mode looks for setup() and draw() on window. As an ES module,
+// this file's top-level declarations are not attached to window, so expose the
+// two p5 lifecycle functions explicitly.
+window.setup = setup;
+window.draw = draw;
