@@ -11,18 +11,14 @@ import {
     ERROR_TEXT_COLOR,
 } from './constants.js';
 import { requestCamera } from './camera.js';
+import { startPoseNet, POSENET_17_TOPOLOGY } from './poseNet.js';
+import { getLatestFrame, isModelReady, getCameraError, setCameraError } from './state.js';
 
 let videoCapture;
-let poseNet;
-let currentPose;
-let currentSkeleton;
-
-let isModelReady = false;
-let cameraError = null;
 
 /**
- * Requests the camera, then initializes PoseNet against the resulting
- * capture. Camera failures surface via draw()'s cameraError guard.
+ * Requests the camera, then starts PoseNet against the resulting capture.
+ * Camera failures surface via draw()'s cameraError guard.
  */
 function setup() {
     createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -31,32 +27,11 @@ function setup() {
     requestCamera()
         .then((capture) => {
             videoCapture = capture;
-            // modelLoaded fires once PoseNet finishes initializing; isModelReady
-            // gates rendering in draw() until then.
-            poseNet = ml5.poseNet(videoCapture, modelLoaded);
-
-            poseNet.on('pose', handlePoseResults);
+            startPoseNet(videoCapture);
         })
         .catch((reason) => {
-            cameraError = reason;
+            setCameraError(reason);
         });
-}
-
-/**
- * Stores the most recent detection as the active pose and skeleton.
- * @param {Array<Object>} poses - Poses reported by PoseNet for the current frame.
- */
-function handlePoseResults(poses) {
-    if (poses.length > 0) {
-        currentPose = poses[0].pose;
-        currentSkeleton = poses[0].skeleton;
-    }
-}
-
-/** Marks the PoseNet model as ready so draw() can start rendering detections. */
-function modelLoaded() {
-    console.log('Model has loaded');
-    isModelReady = true;
 }
 
 /**
@@ -65,8 +40,8 @@ function modelLoaded() {
  * video with pose overlays.
  */
 function draw() {
-    if (cameraError) {
-        drawStatusMessage(cameraError, ERROR_TEXT_COLOR);
+    if (getCameraError()) {
+        drawStatusMessage(getCameraError(), ERROR_TEXT_COLOR);
         return;
     }
 
@@ -75,14 +50,15 @@ function draw() {
         return;
     }
 
-    if (!isModelReady) {
+    if (!isModelReady()) {
         drawStatusMessage('Loading pose model...', STATUS_TEXT_COLOR);
         return;
     }
 
     drawMirroredVideo();
-    drawKeypoints(currentPose);
-    drawSkeleton(currentSkeleton);
+    const frame = getLatestFrame();
+    drawKeypoints(frame);
+    drawSkeleton(frame);
 }
 
 /**
@@ -106,37 +82,40 @@ function drawMirroredVideo() {
 }
 
 /**
- * Draws an ellipse for each keypoint that meets the confidence threshold.
- * @param {Object} [pose] - A PoseNet pose object, if one has been detected yet.
+ * Draws an ellipse for each landmark in the frame's first pose that meets
+ * the confidence threshold. Landmark coordinates are normalized per the
+ * perception frame schema and are scaled to the canvas here.
+ * @param {Object} [frame] - The latest perception frame, if one exists yet.
  */
-function drawKeypoints(pose) {
-    if (!pose || !pose.keypoints) return;
+function drawKeypoints(frame) {
+    const landmarks = frame && frame.poses[0] && frame.poses[0].landmarks;
+    if (!landmarks) return;
 
     fill(...KEYPOINT_COLOR);
-    for (const keypoint of pose.keypoints) {
-        if (keypoint.score >= CONFIDENCE_THRESHOLD) {
-            ellipse(keypoint.position.x, keypoint.position.y, KEYPOINT_DIAMETER, KEYPOINT_DIAMETER);
+    for (const landmark of landmarks) {
+        if (landmark && landmark.confidence >= CONFIDENCE_THRESHOLD) {
+            ellipse(landmark.x * CANVAS_WIDTH, landmark.y * CANVAS_HEIGHT, KEYPOINT_DIAMETER, KEYPOINT_DIAMETER);
         }
     }
 }
 
 /**
- * Draws a line for each skeleton segment whose endpoints meet the
- * confidence threshold and have position data.
- * @param {Array<Array<Object>>} [skeletonSegments] - PoseNet skeleton segments, if available yet.
+ * Draws a line for each skeleton connection in the frame's topology whose
+ * endpoints both meet the confidence threshold.
+ * @param {Object} [frame] - The latest perception frame, if one exists yet.
  */
-function drawSkeleton(skeletonSegments) {
-    if (!skeletonSegments || skeletonSegments.length === 0) return;
+function drawSkeleton(frame) {
+    const landmarks = frame && frame.poses[0] && frame.poses[0].landmarks;
+    if (!landmarks) return;
 
     stroke(...SKELETON_COLOR);
     strokeWeight(SKELETON_STROKE_WEIGHT);
 
-    for (const [partA, partB] of skeletonSegments) {
-        // PoseNet may omit position data for keypoints it couldn't locate; skip those segments.
-        if (partA.position && partB.position) {
-            if (partA.score >= CONFIDENCE_THRESHOLD && partB.score >= CONFIDENCE_THRESHOLD) {
-                line(partA.position.x, partA.position.y, partB.position.x, partB.position.y);
-            }
+    for (const [indexA, indexB] of POSENET_17_TOPOLOGY.connections) {
+        const a = landmarks[indexA];
+        const b = landmarks[indexB];
+        if (a && b && a.confidence >= CONFIDENCE_THRESHOLD && b.confidence >= CONFIDENCE_THRESHOLD) {
+            line(a.x * CANVAS_WIDTH, a.y * CANVAS_HEIGHT, b.x * CANVAS_WIDTH, b.y * CANVAS_HEIGHT);
         }
     }
 }

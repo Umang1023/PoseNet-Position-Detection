@@ -1,0 +1,33 @@
+let latestFrame = null;
+let modelReady = false;
+let cameraError = null;
+
+/** @returns {Object|null} The most recent perception frame, or null before the first detection. */
+export function getLatestFrame() {
+    return latestFrame;
+}
+
+/** @param {Object} frame - A perception frame conforming to the schema. */
+export function setLatestFrame(frame) {
+    latestFrame = frame;
+}
+
+/** @returns {boolean} Whether the pose model has finished loading. */
+export function isModelReady() {
+    return modelReady;
+}
+
+/** @param {boolean} ready */
+export function setModelReady(ready) {
+    modelReady = ready;
+}
+
+/** @returns {string|null} The current camera failure message, or null if none. */
+export function getCameraError() {
+    return cameraError;
+}
+
+/** @param {string} error */
+export function setCameraError(error) {
+    cameraError = error;
+}
