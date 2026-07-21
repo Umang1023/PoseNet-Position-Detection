@@ -1,16 +1,15 @@
-const CANVAS_WIDTH = 800;
-const CANVAS_HEIGHT = 500;
-const TARGET_FRAME_RATE = 30;
-
-// Keypoints/segments below this score are hidden to reduce jitter from low-confidence detections.
-const CONFIDENCE_THRESHOLD = 0.5;
-const KEYPOINT_DIAMETER = 17;
-const SKELETON_STROKE_WEIGHT = 2;
-
-const KEYPOINT_COLOR = [255, 0, 0];
-const SKELETON_COLOR = [255, 255, 0];
-const STATUS_TEXT_COLOR = [255, 255, 255];
-const ERROR_TEXT_COLOR = [255, 0, 0];
+import {
+    CANVAS_WIDTH,
+    CANVAS_HEIGHT,
+    TARGET_FRAME_RATE,
+    CONFIDENCE_THRESHOLD,
+    KEYPOINT_DIAMETER,
+    SKELETON_STROKE_WEIGHT,
+    KEYPOINT_COLOR,
+    SKELETON_COLOR,
+    STATUS_TEXT_COLOR,
+    ERROR_TEXT_COLOR,
+} from './constants.js';
 
 let videoCapture;
 let poseNet;
