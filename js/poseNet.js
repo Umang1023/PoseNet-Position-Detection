@@ -8,8 +8,11 @@ export const POSENET_17_TOPOLOGY = {
         'leftWrist', 'rightWrist', 'leftHip', 'rightHip',
         'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle',
     ],
+    // Matches tfjs-models/posenet's connectedPartNames (via ml5's
+    // getAdjacentKeyPoints), not its separate poseChain, which is a
+    // different, 16-edge structure used only for pose decoding and
+    // includes face edges that are never part of the rendered skeleton.
     connections: [
-        [0, 1], [0, 2], [1, 3], [2, 4],
         [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
         [5, 11], [6, 12], [11, 12],
         [11, 13], [13, 15], [12, 14], [14, 16],
