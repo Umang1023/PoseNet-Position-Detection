@@ -9,14 +9,14 @@ This project is a browser-based, real-time human pose detection and visualizatio
 - **p5.js** 0.7.3 (canvas rendering, webcam capture)
 - **ml5.js** 0.2.3 (`ml5.poseNet`, wrapping TensorFlow.js PoseNet)
 - **PoseNet** — 17-keypoint pose estimation model
-- **HTML** — single static page, no CSS or build tooling
+- **HTML/CSS** — semantic markup with a dedicated stylesheet (`css/styles.css`), no build tooling
 
 ## Features
 - **Real-time pose detection**: detects and visualizes PoseNet's 17 body keypoints.
 - **Confidence-based filtering**: keypoints and skeleton segments below a 0.5 confidence score are hidden to reduce visual jitter.
 - **Skeleton visualization**: draws lines between detected keypoints.
 - **Mirrored video**: the feed is flipped horizontally so it behaves like a front-facing camera.
-- **Loading and error feedback**: the canvas shows "Waiting for camera access...", "Loading pose model...", or a specific error message (e.g. camera permission denied, or camera unsupported in this browser) instead of failing silently.
+- **Loading and error feedback**: an accessible status message below the canvas shows "Waiting for camera access...", "Loading pose model...", or a specific error message (e.g. camera permission denied, or camera unsupported in this browser) instead of failing silently.
 
 ## Setup Instructions
 
@@ -37,17 +37,17 @@ This project is a browser-based, real-time human pose detection and visualizatio
    ```
    python -m http.server
    ```
-   Then open the printed `localhost` URL in your browser. Running from `file://` is still not recommended — some browsers restrict camera access outside a served context. (`index.html` loads `sketch.js` via a relative path, so the script itself loads correctly either way.)
+   Then open the printed `localhost` URL in your browser. Serving the project is now required, not merely recommended: `index.html` loads `js/main.js` as a native ES module, and browsers block module scripts from loading over `file://`, so opening the file directly will fail to load the app at all.
 
 4. **Compatibility:**
-   Requires a browser with WebGL and `getUserMedia` (webcam) support. If either is unavailable, or camera permission is denied, the canvas displays an explanatory message instead of a blank screen.
+   Requires a browser with WebGL and `getUserMedia` (webcam) support. If either is unavailable, or camera permission is denied, an explanatory message appears in the status area below the canvas, and the canvas itself stays blank.
 
 ## Usage
 1. Open the served page and allow camera access when prompted.
-2. While the PoseNet model loads, a "Loading pose model..." message is shown.
+2. While the PoseNet model loads, a "Loading pose model..." message is shown below the canvas.
 3. Once ready, red dots appear over detected keypoints (head, shoulders, elbows, wrists, etc.) with a confidence score of at least 0.5.
 4. Yellow skeleton lines connect keypoint pairs that both meet that same confidence threshold.
-5. If camera access is denied or unsupported, an error message is shown in place of the video.
+5. If camera access is denied or unsupported, an error message appears in the status area below the canvas, and the canvas itself stays blank.
 
 ## Future Improvements (Scope of Gesture Recognition)
 The current project is limited to pose detection and visualization. Extending it toward gesture or sign language recognition would require substantial additional work not yet started, such as:

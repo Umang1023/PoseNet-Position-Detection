@@ -32,7 +32,7 @@ The project uses native ES modules (no bundler) and p5.js in global mode. Global
 
 - **Purpose:** Composition root and application bootstrap.
 - **Responsibilities:** Sequence initialization (camera → provider adapter → state → rendering/UI); bind `setup`/`draw` to `window` so p5's global-mode detection finds them; route camera/model failures into shared state.
-- **Dependencies:** `constants.js`, `state.js`, `camera.js`, `blazePose.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
+- **Dependencies:** `state.js`, `camera.js`, `blazePose.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
 - **Public interface:** None. It is the entry point; nothing imports it.
 
 ### `constants.js`
@@ -86,7 +86,6 @@ Named for the provider it wraps, not `detector.js` or a generic abstraction — 
 ```
 main.js
 │
-├── constants.js
 ├── state.js
 │
 ├── camera.js
