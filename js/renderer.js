@@ -7,8 +7,6 @@ import {
     SKELETON_STROKE_WEIGHT,
     KEYPOINT_COLOR,
     SKELETON_COLOR,
-    STATUS_TEXT_COLOR,
-    ERROR_TEXT_COLOR,
 } from './constants.js';
 import { getLatestFrame, isModelReady, getCameraError } from './state.js';
 
@@ -19,25 +17,15 @@ export function setup() {
 }
 
 /**
- * Renders the current frame: a status message while camera/model
- * initialization is in progress or has failed, otherwise the mirrored
- * video with pose overlays.
+ * Renders the mirrored video with pose overlays once the camera and model
+ * are ready; otherwise clears the canvas and renders nothing, since status
+ * messaging now lives in the DOM (see ui.js).
  * @param {p5.Element} [videoCapture] - The active video capture, if the camera is ready.
  * @param {Object} topology - The provider's topology descriptor (landmark names + skeleton connections).
  */
 export function draw(videoCapture, topology) {
-    if (getCameraError()) {
-        drawStatusMessage(getCameraError(), ERROR_TEXT_COLOR);
-        return;
-    }
-
-    if (!videoCapture) {
-        drawStatusMessage('Waiting for camera access...', STATUS_TEXT_COLOR);
-        return;
-    }
-
-    if (!isModelReady()) {
-        drawStatusMessage('Loading pose model...', STATUS_TEXT_COLOR);
+    if (getCameraError() || !videoCapture || !isModelReady()) {
+        background(0);
         return;
     }
 
@@ -45,18 +33,6 @@ export function draw(videoCapture, topology) {
     const frame = getLatestFrame();
     drawKeypoints(frame);
     drawSkeleton(frame, topology);
-}
-
-/**
- * Draws a centered message on a cleared background.
- * @param {string} message - Text to display.
- * @param {number[]} color - RGB values used as the fill color.
- */
-function drawStatusMessage(message, color) {
-    background(0);
-    fill(...color);
-    textAlign(CENTER, CENTER);
-    text(message, width / 2, height / 2);
 }
 
 /**

@@ -1,0 +1,30 @@
+import { getCameraError, isModelReady } from './state.js';
+
+const statusElement = document.getElementById('status');
+let lastMessage = null;
+
+/**
+ * Synchronizes the DOM status element with current state. Only touches the
+ * DOM when the message has actually changed.
+ * @param {boolean} hasCameraAccess - Whether the video capture is ready yet.
+ */
+export function updateStatus(hasCameraAccess) {
+    const cameraError = getCameraError();
+    let message = '';
+    let isError = false;
+
+    if (cameraError) {
+        message = cameraError;
+        isError = true;
+    } else if (!hasCameraAccess) {
+        message = 'Waiting for camera access...';
+    } else if (!isModelReady()) {
+        message = 'Loading pose model...';
+    }
+
+    if (message === lastMessage) return;
+    lastMessage = message;
+
+    statusElement.textContent = message;
+    statusElement.classList.toggle('status--error', isError);
+}
