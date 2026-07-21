@@ -10,6 +10,7 @@ import {
     STATUS_TEXT_COLOR,
     ERROR_TEXT_COLOR,
 } from './constants.js';
+import { requestCamera } from './camera.js';
 
 let videoCapture;
 let poseNet;
@@ -20,35 +21,24 @@ let isModelReady = false;
 let cameraError = null;
 
 /**
- * Requests camera access, then initializes the video capture and PoseNet model.
- * Falls back to an on-canvas error message (via draw()) if the browser lacks
- * camera support or the user denies permission, since p5.js has no error
- * callback for a failed createCapture().
+ * Requests the camera, then initializes PoseNet against the resulting
+ * capture. Camera failures surface via draw()'s cameraError guard.
  */
 function setup() {
     createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
     frameRate(TARGET_FRAME_RATE);
 
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
-        cameraError = 'Camera access is not supported in this browser.';
-        return;
-    }
-
-    navigator.mediaDevices.getUserMedia({ video: true })
-        .then((stream) => {
-            stream.getTracks().forEach((track) => track.stop());
-
-            videoCapture = createCapture(VIDEO);
-            videoCapture.size(CANVAS_WIDTH, CANVAS_HEIGHT);
-            videoCapture.hide();
+    requestCamera()
+        .then((capture) => {
+            videoCapture = capture;
             // modelLoaded fires once PoseNet finishes initializing; isModelReady
             // gates rendering in draw() until then.
             poseNet = ml5.poseNet(videoCapture, modelLoaded);
 
             poseNet.on('pose', handlePoseResults);
         })
-        .catch(() => {
-            cameraError = 'Camera access was denied or unavailable.';
+        .catch((reason) => {
+            cameraError = reason;
         });
 }
 
