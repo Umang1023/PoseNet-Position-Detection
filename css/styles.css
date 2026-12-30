@@ -60,7 +60,8 @@ main {
 
 canvas {
     max-width: 100%;
-    height: auto;
+    /* p5 sets an inline pixel height, which would squash the canvas on narrow screens. */
+    height: auto !important;
 }
 
 .status {
