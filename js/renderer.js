@@ -31,10 +31,27 @@ export function draw(videoCapture, topology) {
         return;
     }
 
+    matchCanvasToVideo(videoCapture);
     drawMirroredVideo(videoCapture);
     const frame = getLatestFrame();
     drawKeypoints(frame);
     drawSkeleton(frame, topology);
+}
+
+/**
+ * Gives the canvas the camera's shape, so the picture is never stretched. The
+ * shape varies by camera and changes when a phone is turned.
+ * @param {HTMLVideoElement} videoCapture - The active video capture.
+ */
+function matchCanvasToVideo({ videoWidth, videoHeight }) {
+    const scale = CANVAS_WIDTH / Math.max(videoWidth, videoHeight);
+    const targetWidth = Math.round(videoWidth * scale);
+    const targetHeight = Math.round(videoHeight * scale);
+
+    if (targetWidth !== width || targetHeight !== height) {
+        // The last argument stops p5 from starting another redraw inside this one.
+        resizeCanvas(targetWidth, targetHeight, true);
+    }
 }
 
 /**
@@ -46,7 +63,7 @@ function drawMirroredVideo(videoCapture) {
     scale(-1, 1);
 
     // p5's image() doesn't accept a native video element, so draw it through the canvas context.
-    drawingContext.drawImage(videoCapture, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    drawingContext.drawImage(videoCapture, 0, 0, width, height);
 }
 
 /**
@@ -62,7 +79,7 @@ function drawKeypoints(frame) {
     fill(...KEYPOINT_COLOR);
     for (const landmark of landmarks) {
         if (landmark && landmark.confidence >= CONFIDENCE_THRESHOLD) {
-            ellipse(landmark.x * CANVAS_WIDTH, landmark.y * CANVAS_HEIGHT, KEYPOINT_DIAMETER, KEYPOINT_DIAMETER);
+            ellipse(landmark.x * width, landmark.y * height, KEYPOINT_DIAMETER, KEYPOINT_DIAMETER);
         }
     }
 }
@@ -84,7 +101,7 @@ function drawSkeleton(frame, topology) {
         const a = landmarks[indexA];
         const b = landmarks[indexB];
         if (a && b && a.confidence >= CONFIDENCE_THRESHOLD && b.confidence >= CONFIDENCE_THRESHOLD) {
-            line(a.x * CANVAS_WIDTH, a.y * CANVAS_HEIGHT, b.x * CANVAS_WIDTH, b.y * CANVAS_HEIGHT);
+            line(a.x * width, a.y * height, b.x * width, b.y * height);
         }
     }
 }

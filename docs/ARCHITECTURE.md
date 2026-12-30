@@ -54,14 +54,14 @@ Frame *history* deliberately does not live here: temporal consumers own their ow
 ### `camera.js`
 
 - **Purpose:** Acquire a usable webcam video stream.
-- **Responsibilities:** Feature-detect `getUserMedia` support; open the camera once; classify failure (unsupported, denied, not found, or in use) with a specific message; play the stream in a video element sized to the camera's own frames.
+- **Responsibilities:** Feature-detect `getUserMedia` support; open the camera once; classify failure (unsupported, denied, not found, or in use) with a specific message; play the stream in a video element.
 - **Dependencies:** `constants.js` (preferred capture dimensions).
 - **Public interface:** A single function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user.
 
 ### `poseNet.js` (provider adapter)
 
 - **Purpose:** The provider adapter, and the only module coupled to the provider SDK (ml5's PoseNet).
-- **Responsibilities:** Load the model and report a slow or failed load; run detection on successive video frames; convert provider output into perception frames conforming to the schema, with no poses when nobody is visible; write frames into shared state. Provider objects never cross this module's boundary ([ADR-0001](adr/0001-perception-frame-contract.md)).
+- **Responsibilities:** Load the model and report a slow or failed load; run detection on successive video frames at the camera's current frame size; convert provider output into perception frames conforming to the schema, with no poses when nobody is visible; write frames into shared state. Provider objects never cross this module's boundary ([ADR-0001](adr/0001-perception-frame-contract.md)).
 - **Dependencies:** `constants.js` (model-load timeout) and `state.js`, plus its own topology descriptor constant.
 - **Public interface:** A function that starts the provider against a given video element, and the topology descriptor `main.js` hands to the renderer.
 
@@ -70,7 +70,7 @@ Named for the provider it wraps, not `detector.js` or a generic abstraction; see
 ### `renderer.js`
 
 - **Purpose:** The only module coupled to p5's drawing API; turns current state into pixels.
-- **Responsibilities:** p5 `setup`/`draw`; draw the mirrored video; draw keypoints and skeleton segments that meet the confidence threshold. No status/error text — that is DOM-rendered by `ui.js`.
+- **Responsibilities:** p5 `setup`/`draw`; keep the canvas in the camera's shape; draw the mirrored video; draw keypoints and skeleton segments that meet the confidence threshold. No status/error text — that is DOM-rendered by `ui.js`.
 - **Dependencies:** `constants.js`, `state.js`.
 - **Public interface:** Exports `setup` and `draw`, which `main.js` calls from the `window` functions p5 looks for.
 

@@ -16,6 +16,7 @@ This project is a browser-based, real-time human pose detection and visualizatio
 - **Confidence-based filtering**: keypoints and skeleton segments below a 0.5 confidence score are hidden to reduce visual jitter.
 - **Skeleton visualization**: draws lines between detected keypoints.
 - **Mirrored video**: the feed is flipped horizontally so it behaves like a front-facing camera.
+- **Fits the screen**: the canvas takes the camera's shape, so the picture isn't stretched, and it scales to fit phones held upright or sideways.
 - **Loading and error feedback**: an accessible status message below the canvas shows "Waiting for camera access...", "Loading pose model...", or a specific error message (e.g. camera permission denied, no camera found, or the pose model failing to load) instead of failing silently.
 
 ## Setup Instructions
