@@ -10,6 +10,9 @@
     --space-3: 1.5rem;
     --space-4: 2.5rem;
 
+    /* Room the title, status line, and spacing need, so the canvas can fill the rest of the screen. */
+    --non-canvas-height: 9rem;
+
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -29,7 +32,7 @@
 
 body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -59,12 +62,17 @@ main {
 }
 
 canvas {
-    max-width: 100%;
-    /* p5 sets an inline pixel height, which would squash the canvas on narrow screens. */
+    display: block;
+    margin-inline: auto;
+    /* Fit the screen in both directions and keep the shape. p5 sets inline pixel sizes, so auto needs !important. */
+    width: auto !important;
     height: auto !important;
+    max-width: 100%;
+    max-height: calc(100svh - var(--non-canvas-height));
 }
 
 .status {
+    margin: 0;
     min-height: 1.25em;
     font-size: 0.875rem;
     color: var(--color-muted);
@@ -73,4 +81,24 @@ canvas {
 
 .status--error {
     color: var(--color-error);
+}
+
+/* Phones held sideways: tighter spacing, so the title, picture, and status fit on one screen. */
+@media (max-height: 500px) {
+    :root {
+        --non-canvas-height: 5rem;
+    }
+
+    body {
+        gap: var(--space-1);
+        padding: var(--space-1);
+    }
+
+    header h1 {
+        font-size: 1rem;
+    }
+
+    main {
+        gap: var(--space-1);
+    }
 }

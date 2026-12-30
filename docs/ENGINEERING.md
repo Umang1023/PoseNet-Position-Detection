@@ -39,7 +39,7 @@ This document defines how this project is built. Every recommendation below is j
 - Plain descriptive class names; a lightweight `block--modifier` convention only where a real state variant exists (e.g., an error style on the status element) — not a full BEM system, which is more ceremony than this page's element count needs.
 - Spacing values come exclusively from the custom-property scale, never ad hoc pixels.
 - System font stack (no external font — avoids a network dependency); 2–3 type sizes total.
-- Canvas scales via `max-width: 100%; height: auto !important;` (p5 sets an inline pixel height that a plain rule can't override); layout uses flexbox/grid with a max-width container. A full breakpoint system isn't justified by this page's content complexity.
+- Canvas scales to fit the screen via `max-width` and `max-height`, with `width` and `height` set to `auto !important` (p5 sets inline pixel sizes that plain rules can't override); layout uses flexbox/grid with a max-width container. One `max-height` media query tightens the spacing for phones held sideways; a full breakpoint system isn't justified by this page's content complexity.
 - `prefers-color-scheme: dark` overrides the same custom properties. No theme-switcher UI/JS — that belongs to a future configuration-UI feature.
 - No CSS-in-JS, no preprocessor. Native custom properties already provide the one feature (variables) those tools are usually reached for, and a preprocessor reintroduces the build step this project has rejected.
 

@@ -25,7 +25,7 @@ export const POSENET_17_TOPOLOGY = {
  * frame into shared state each time. A frame with no poses is still written, so
  * consumers can tell when nobody is visible.
  * The ml5 PoseNet instance never leaves this module, per ADR-0001.
- * @param {HTMLVideoElement} videoCapture - A playing video with its width and height set.
+ * @param {HTMLVideoElement} videoCapture - A playing video.
  * @returns {Promise<never>} Runs until it rejects with an Error whose message
  *   can be shown to the user.
  */
@@ -36,6 +36,10 @@ export async function startPoseNet(videoCapture) {
     try {
         while (true) {
             const timestampMs = await nextFrameTime(videoCapture);
+            // PoseNet reads the video at these attributes. They are set for every
+            // frame because the camera's frame size changes when a phone is turned.
+            videoCapture.width = videoCapture.videoWidth;
+            videoCapture.height = videoCapture.videoHeight;
             const detections = await poseNet.multiPose(videoCapture);
             setLatestFrame(buildFrame(detections, videoCapture, timestampMs));
         }

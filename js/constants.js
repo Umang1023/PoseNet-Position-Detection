@@ -1,3 +1,5 @@
+// The camera is asked for this size. The canvas starts at it, then takes the
+// camera's actual shape, with CANVAS_WIDTH as its longest side.
 export const CANVAS_WIDTH = 800;
 export const CANVAS_HEIGHT = 500;
 export const TARGET_FRAME_RATE = 30;

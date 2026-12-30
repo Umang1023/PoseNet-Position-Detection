@@ -9,9 +9,8 @@ const CAMERA_ERROR_MESSAGES = {
 
 /**
  * Opens the webcam and plays it in an off-page video element.
- * @returns {Promise<HTMLVideoElement>} Resolves with a playing video whose
- *   width and height match the camera's frames, or rejects with an Error whose
- *   message can be shown to the user.
+ * @returns {Promise<HTMLVideoElement>} Resolves with a playing video, or
+ *   rejects with an Error whose message can be shown to the user.
  */
 export async function requestCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -27,10 +26,6 @@ export async function requestCamera() {
             video: { width: { ideal: CANVAS_WIDTH }, height: { ideal: CANVAS_HEIGHT } },
         });
         await videoCapture.play();
-
-        // PoseNet reads the video at its width/height attributes, which default to 0.
-        videoCapture.width = videoCapture.videoWidth;
-        videoCapture.height = videoCapture.videoHeight;
         return videoCapture;
     } catch (cause) {
         const message = CAMERA_ERROR_MESSAGES[cause.name] ?? 'The camera could not be started. Reload the page to try again.';
