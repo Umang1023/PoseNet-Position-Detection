@@ -1,6 +1,8 @@
 # Implementation Roadmap
 
-This document sequences the move from the current single-file `sketch.js` to the architecture described in `docs/ARCHITECTURE.md`, following the standards in `docs/ENGINEERING.md`. It is written and merged before that implementation begins, so the decisions behind the sequencing survive independently of any one branch or conversation. As each PR lands, this document — and `docs/ARCHITECTURE.md` — should be reconciled with the as-built code (see the final milestone below).
+**Status:** PR1 to PR8 are complete and merged. The items under [Deferred Work](#deferred-work) have not been started; of those, only the BlazePose provider move is already decided ([ADR-0002](adr/0002-initial-body-pose-provider.md)).
+
+This document records how the project moved from a single-file `sketch.js` to the architecture described in `docs/ARCHITECTURE.md`, following the standards in `docs/ENGINEERING.md`. The milestones and PR scopes below are kept as they were planned, so the reasoning behind the sequence stays available. For the code as it is now, see `docs/ARCHITECTURE.md`.
 
 ## Vision
 

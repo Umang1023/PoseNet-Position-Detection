@@ -26,7 +26,7 @@ This document defines how this project is built. Every recommendation below is j
 
 - Semantic elements (`<header>`, `<main>`, `<footer>`); one `<h1>` per page, no skipped heading levels.
 - Every non-decorative piece of information the user needs exists in the DOM, not only as canvas pixels.
-- One `<script type="module">` entry point; CDN library tags in `<head>` in required load order (p5 core → p5.dom → ml5); no inline `<script>` logic.
+- One `<script type="module">` entry point; CDN library tags in `<head>` (p5 core, then ml5); no inline `<script>` logic.
 - Metadata (`charset`, `viewport`, `description`) kept current; `<title>` updated if project scope changes materially.
 - Canvas explicitly parented to a named container (`.parent(...)`), never left to implicitly append to `<body>`.
 - ARIA used only where semantic HTML has no equivalent (`aria-live` qualifies; a `role="button"` on a `<div>` where a real `<button>` would work does not). Wrong ARIA is worse than none.
@@ -39,7 +39,7 @@ This document defines how this project is built. Every recommendation below is j
 - Plain descriptive class names; a lightweight `block--modifier` convention only where a real state variant exists (e.g., an error style on the status element) — not a full BEM system, which is more ceremony than this page's element count needs.
 - Spacing values come exclusively from the custom-property scale, never ad hoc pixels.
 - System font stack (no external font — avoids a network dependency); 2–3 type sizes total.
-- Canvas scales via `max-width: 100%; height: auto;`; layout uses flexbox/grid with a max-width container. A full breakpoint system isn't justified by this page's content complexity.
+- Canvas scales via `max-width: 100%; height: auto !important;` (p5 sets an inline pixel height that a plain rule can't override); layout uses flexbox/grid with a max-width container. A full breakpoint system isn't justified by this page's content complexity.
 - `prefers-color-scheme: dark` overrides the same custom properties. No theme-switcher UI/JS — that belongs to a future configuration-UI feature.
 - No CSS-in-JS, no preprocessor. Native custom properties already provide the one feature (variables) those tools are usually reached for, and a preprocessor reintroduces the build step this project has rejected.
 
@@ -70,7 +70,7 @@ This document defines how this project is built. Every recommendation below is j
 
 ## Error Handling
 
-- Every failure crossing a boundary outside the app's control (camera permission, missing browser API, model load failure) produces a specific, distinguishable message — never a generic "something went wrong."
+- Every failure crossing a boundary outside the app's control (camera permission, missing browser API, model load failure, a CDN library that didn't load) produces a specific, distinguishable message — never a generic "something went wrong."
 - Errors are caught at the point of origin (`camera.js`, `poseNet.js`), not deep inside rendering.
 - No silent empty `catch {}` blocks. At minimum, an error is logged and a state field is set that the UI can react to.
 - A caught error always results in a state change the user can observe (via `ui.js`) — catching an error and doing nothing with it is treated as a bug, not a lesser version of handling it.
