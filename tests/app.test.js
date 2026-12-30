@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+    createFakeVideo,
+    installFakeCamera,
+    installFakeMl5,
+    installFakeP5,
+    installFakePage,
+    person,
+    settle,
+} from './fakes.js';
+
+// One session, in order: each step starts where the previous one ended.
+test('a session, from opening the page to a failure', async (t) => {
+    const video = createFakeVideo(640, 480);
+    const status = installFakePage(video);
+    const model = installFakeMl5();
+    const calls = installFakeP5();
+    let allowCamera;
+    installFakeCamera(() => new Promise((resolve) => {
+        allowCamera = resolve;
+    }));
+
+    await import('../js/main.js');
+
+    /** Lets the app draw once, and returns the p5 calls it made. */
+    const draw = () => {
+        calls.length = 0;
+        window.draw();
+        return [...calls];
+    };
+    /** Picks out the calls to one p5 function. */
+    const callsTo = (name, drawn) => drawn.filter(([called]) => called === name);
+
+    await t.test('creates a canvas that screen readers can describe', async () => {
+        window.setup();
+        await settle();
+
+        assert.deepEqual(calls, [
+            ['createCanvas', 800, 500],
+            ['parent', 'canvas-container'],
+            ['setAttribute', 'role', 'img'],
+            ['setAttribute', 'aria-label', 'Webcam view with detected pose overlay'],
+            ['frameRate', 30],
+        ]);
+    });
+
+    await t.test('stays blank while it waits for the camera', () => {
+        assert.deepEqual(draw(), [['background', 0]]);
+        assert.equal(status.messages.at(-1), 'Waiting for camera access...');
+    });
+
+    await t.test('stays blank while the model loads', async () => {
+        allowCamera('camera stream');
+        await settle();
+
+        assert.deepEqual(draw(), [['background', 0]]);
+        assert.equal(status.messages.at(-1), 'Loading pose model...');
+        assert.equal(status.isError, false);
+    });
+
+    await t.test('shows the camera picture, mirrored and in its own shape', async () => {
+        model.finishLoading();
+        await settle();
+
+        assert.deepEqual(draw(), [
+            ['resizeCanvas', 800, 600, true],
+            ['translate', 800, 0],
+            ['scale', -1, 1],
+            ['drawImage', video, 0, 0, 800, 600],
+        ]);
+        assert.equal(status.messages.at(-1), '');
+    });
+
+    await t.test('draws the first person, without the uncertain points', async () => {
+        model.detect = () => [
+            person({ leftShoulder: [160, 240, 0.5], rightShoulder: [480, 240, 0.9], leftElbow: [80, 80, 0.49] }),
+            person({ nose: [320, 240, 0.9] }),
+        ];
+        await video.showFrame();
+        const drawn = draw();
+
+        assert.deepEqual(callsTo('ellipse', drawn), [['ellipse', 200, 300, 17, 17], ['ellipse', 600, 300, 17, 17]]);
+        assert.deepEqual(callsTo('line', drawn), [['line', 200, 300, 600, 300]]);
+        assert.deepEqual(callsTo('fill', drawn), [['fill', 255, 0, 0]]);
+        assert.deepEqual(callsTo('stroke', drawn), [['stroke', 255, 255, 0]]);
+        assert.deepEqual(callsTo('strokeWeight', drawn), [['strokeWeight', 2]]);
+    });
+
+    await t.test('removes the overlay when nobody is visible', async () => {
+        model.detect = () => [];
+        await video.showFrame();
+        const drawn = draw();
+
+        assert.deepEqual(callsTo('ellipse', drawn), []);
+        assert.deepEqual(callsTo('line', drawn), []);
+        assert.equal(callsTo('drawImage', drawn).length, 1);
+    });
+
+    await t.test('follows the camera when a phone is turned', async () => {
+        Object.assign(video, { videoWidth: 480, videoHeight: 640 });
+        model.detect = () => [person({ nose: [120, 320, 0.9] })];
+        await video.showFrame();
+        const drawn = draw();
+
+        assert.deepEqual(callsTo('resizeCanvas', drawn), [['resizeCanvas', 600, 800, true]]);
+        assert.deepEqual(callsTo('ellipse', drawn), [['ellipse', 150, 400, 17, 17]]);
+    });
+
+    await t.test('goes blank and says why when detection fails', async () => {
+        const consoleError = t.mock.method(console, 'error', () => {});
+        const cause = new Error('internal ml5 error');
+        model.detect = () => {
+            throw cause;
+        };
+        await video.showFrame();
+
+        assert.deepEqual(draw(), [['background', 0]]);
+        assert.equal(status.messages.at(-1), 'Pose detection stopped unexpectedly. Reload the page to try again.');
+        assert.equal(status.isError, true);
+        assert.equal(consoleError.mock.calls[0].arguments[0].cause, cause);
+    });
+
+    await t.test('writes each status only once, so screen readers do not repeat it', () => {
+        draw();
+        draw();
+
+        assert.deepEqual(status.messages, [
+            'Waiting for camera access...',
+            'Loading pose model...',
+            '',
+            'Pose detection stopped unexpectedly. Reload the page to try again.',
+        ]);
+    });
+});

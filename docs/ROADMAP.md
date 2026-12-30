@@ -137,4 +137,4 @@ Excluded from this roadmap, and why:
 - **Configuration controls / model selection UI.** No control exists yet to build a UI for; `ui.js` is structured so this becomes a small additive change later, not a redesign.
 - **Runtime statistics / performance metrics.** An additive future module, not part of restructuring the current code.
 - **Session recording / pose data export.** New feature work with its own data-format and UI decisions, out of scope for a structural roadmap.
-- **Automated testing.** Introducing a test framework is an infrastructure decision independent of file organization, and is explicitly out of scope per current project constraints.
+- **Automated browser tests and CI.** The app's logic is covered by tests that run with `node --test` (see `docs/ENGINEERING.md`). Testing in real browsers, or running the tests on every push, would add a dependency or infrastructure. Trigger: when the provider migration to BlazePose begins.
