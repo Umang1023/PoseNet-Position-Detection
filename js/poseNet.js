@@ -1,4 +1,5 @@
-import { setLatestFrame, setModelReady } from './state.js';
+import { MODEL_LOAD_TIMEOUT_MS } from './constants.js';
+import { setErrorMessage, setLatestFrame, setModelReady } from './state.js';
 
 export const POSENET_17_TOPOLOGY = {
     id: 'posenet-17',
@@ -20,28 +21,93 @@ export const POSENET_17_TOPOLOGY = {
 };
 
 /**
- * Starts PoseNet against the given video capture, writing perception
- * frames conforming to the schema into shared state as detections arrive.
+ * Loads PoseNet, then keeps detecting on the given video, writing a perception
+ * frame into shared state each time. A frame with no poses is still written, so
+ * consumers can tell when nobody is visible.
  * The ml5 PoseNet instance never leaves this module, per ADR-0001.
- * @param {p5.Element} videoCapture - A ready, sized video capture.
+ * @param {HTMLVideoElement} videoCapture - A playing video with its width and height set.
+ * @returns {Promise<never>} Runs until it rejects with an Error whose message
+ *   can be shown to the user.
  */
-export function startPoseNet(videoCapture) {
-    const poseNet = ml5.poseNet(videoCapture, () => {
-        console.log('Model has loaded');
-        setModelReady(true);
-    });
+export async function startPoseNet(videoCapture) {
+    const poseNet = await loadModel();
+    setModelReady(true);
 
-    poseNet.on('pose', (poses) => {
-        if (poses.length === 0) return;
-        setLatestFrame(buildFrame(poses[0].pose, videoCapture));
+    try {
+        while (true) {
+            const timestampMs = await nextFrameTime(videoCapture);
+            const detections = await poseNet.multiPose(videoCapture);
+            setLatestFrame(buildFrame(detections, videoCapture, timestampMs));
+        }
+    } catch (cause) {
+        throw new Error('Pose detection stopped unexpectedly. Reload the page to try again.', { cause });
+    }
+}
+
+/**
+ * Loads the ml5 PoseNet model, reporting a slow load without giving up on it.
+ * @returns {Promise<Object>} Resolves with the ml5 PoseNet instance.
+ */
+async function loadModel() {
+    // ml5 0.2.3 never settles its promise when a model file can't be
+    // downloaded, so a timer is the only way to report that.
+    const slowLoadTimer = setTimeout(() => {
+        setErrorMessage('The pose model is taking too long to load. Check your connection, then reload the page.');
+    }, MODEL_LOAD_TIMEOUT_MS);
+
+    try {
+        // Created without a video so that detection runs in startPoseNet's loop, not ml5's own.
+        const poseNet = await ml5.poseNet().ready;
+        setErrorMessage(null);
+        return poseNet;
+    } catch (cause) {
+        throw new Error('The pose model could not be loaded. Check your connection, then reload the page.', { cause });
+    } finally {
+        clearTimeout(slowLoadTimer);
+    }
+}
+
+/**
+ * Waits for the next video frame.
+ * @param {HTMLVideoElement} videoCapture - A playing video.
+ * @returns {Promise<number>} Resolves with the frame's capture time in milliseconds.
+ */
+function nextFrameTime(videoCapture) {
+    return new Promise((resolve) => {
+        videoCapture.requestVideoFrameCallback((now, { captureTime, presentationTime }) => {
+            // Browsers may omit captureTime; presentationTime is the closest value they always provide.
+            resolve(captureTime ?? presentationTime);
+        });
     });
 }
 
-function buildFrame(pose, videoCapture) {
+/**
+ * Converts ml5 detections into a perception frame conforming to the schema.
+ * @param {Object[]} detections - ml5 PoseNet results, empty when nobody is visible.
+ * @param {HTMLVideoElement} videoCapture - The video the detections came from.
+ * @param {number} timestampMs - Capture time of the video frame.
+ * @returns {Object} A perception frame.
+ */
+function buildFrame(detections, videoCapture, timestampMs) {
+    return {
+        schemaVersion: '1.1.0',
+        timestampMs,
+        sourceWidth: videoCapture.width,
+        sourceHeight: videoCapture.height,
+        source: { provider: 'posenet', topologyId: POSENET_17_TOPOLOGY.id },
+        poses: detections.map(({ pose }) => ({ landmarks: buildLandmarks(pose, videoCapture) })),
+    };
+}
+
+/**
+ * Orders one pose's keypoints by the topology and normalizes their positions.
+ * @param {Object} pose - An ml5 PoseNet pose.
+ * @param {HTMLVideoElement} videoCapture - The video the pose came from.
+ * @returns {Array<Object|null>} One landmark per topology entry, null where missing.
+ */
+function buildLandmarks(pose, videoCapture) {
     const landmarks = new Array(POSENET_17_TOPOLOGY.landmarkNames.length).fill(null);
 
-    // Landmark coordinates are normalized here per the schema; drawKeypoints/
-    // drawSkeleton denormalize for rendering.
     for (const keypoint of pose.keypoints) {
         const index = POSENET_17_TOPOLOGY.landmarkNames.indexOf(keypoint.part);
         if (index === -1) continue;
@@ -53,17 +119,5 @@ function buildFrame(pose, videoCapture) {
         };
     }
 
-    return {
-        schemaVersion: '1.0.0',
-        // ml5 0.2.3's PoseNet event carries no frame-capture metadata, only an
-        // async completion callback. The capture's own media clock is the
-        // closest available approximation to true capture time (not receipt
-        // time), though it is relative to stream start rather than wall-clock.
-        // This is a limitation of this provider, not of the frame contract.
-        timestampMs: videoCapture.elt.currentTime * 1000,
-        sourceWidth: videoCapture.width,
-        sourceHeight: videoCapture.height,
-        source: { provider: 'posenet', topologyId: POSENET_17_TOPOLOGY.id },
-        poses: [{ landmarks }],
-    };
+    return landmarks;
 }

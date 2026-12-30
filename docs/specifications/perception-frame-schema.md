@@ -1,6 +1,6 @@
 # Perception Frame Schema
 
-**Specification** · Version 1.0.0 · Status: Active · Adopted by ADR-0001
+**Specification** · Version 1.1.0 · Status: Active · Adopted by ADR-0001
 
 Normative definition of the **perception frame**: the only structure in which pose data crosses module or persistence boundaries in this project. "MUST" / "MUST NOT" indicate absolute requirements; "MAY" indicates options.
 
@@ -14,7 +14,7 @@ A frame is a plain, immutable object:
 
 | Field | Type | Req. | Meaning |
 |---|---|---|---|
-| `schemaVersion` | string | MUST | Version of this schema the frame conforms to (`"1.0.0"`) |
+| `schemaVersion` | string | MUST | Version of this schema the frame conforms to (`"1.1.0"`) |
 | `timestampMs` | number | MUST | Capture time of the source video frame, in milliseconds on a monotonic timeline (see below) |
 | `sourceWidth`, `sourceHeight` | number | MUST | Pixel dimensions of the source video frame the landmarks were estimated from |
 | `source` | object | MUST | Provenance: `provider` (string id, e.g. `"blazepose"`), `topologyId` (string, e.g. `"blazepose-33"`), and `modelVersion` (string; MAY be omitted if the provider does not expose one) |
@@ -32,7 +32,7 @@ Each non-null **landmark**:
 
 | Field | Type | Req. | Meaning |
 |---|---|---|---|
-| `x`, `y` | number | MUST | Position normalized to [0, 1] by `sourceWidth` / `sourceHeight` |
+| `x`, `y` | number | MUST | Position divided by `sourceWidth` / `sourceHeight`, so [0, 1] spans the visible frame. A value MAY fall outside that range when the provider places a landmark beyond the frame edge; producers MUST NOT clamp it |
 | `z` | number | MAY | Provider-defined depth, when available |
 | `confidence` | number | MUST | The provider's primary per-landmark score, in [0, 1] |
 | `visibility`, `presence` | number | MAY | Provider-specific extras, carried unmodified when the provider supplies them |
@@ -41,7 +41,7 @@ Each non-null **landmark**:
 
 - Landmark coordinates are in **unmirrored source-media space**: the camera frame as captured. Mirroring for display is a presentation transform applied at the rendering edge and MUST NOT be applied to stored or transported coordinates.
 - Pixel coordinates are never stored. Consumers derive them at the point of drawing (`x * targetWidth`, `y * targetHeight`).
-- `timestampMs` is the **capture time** of the video frame the estimate derives from — never the time inference finished, and never the time a consumer received the frame.
+- `timestampMs` is the **capture time** of the video frame the estimate derives from — never the time inference finished, and never the time a consumer received the frame. If the platform does not report capture time, producers MAY use the time the frame was presented, read before inference starts.
 
 ## Topology descriptor
 
@@ -56,7 +56,7 @@ The initial topology is `blazepose-33` (MediaPipe BlazePose, 33 landmarks). Desc
 ## Invariants
 
 1. Frames are immutable. Derived data (smoothing, filtering) MUST produce new frames, never edit existing ones.
-2. `timestampMs` is capture time, never receipt time.
+2. `timestampMs` is capture time, or presentation time where capture time is unavailable; never receipt time.
 3. Coordinates are unmirrored source space; mirroring is presentation only.
 4. `landmarks` is dense, with `null` for missing entries; producers MUST NOT emit sentinel coordinates.
 5. Landmark order and length are fixed by the topology descriptor; consumers MUST NOT sort, filter in place, or compact.
@@ -66,6 +66,8 @@ The initial topology is `blazepose-33` (MediaPipe BlazePose, 33 landmarks). Desc
 ## Versioning
 
 This schema uses semantic versioning. Within a major version, changes are additive only. Consumers MUST ignore fields they do not recognize and MUST NOT depend on field ordering.
+
+Version 1.1.0 permits landmark positions outside [0, 1] and the presentation-time fallback for `timestampMs`.
 
 ## Persistence principles (forward-looking)
 

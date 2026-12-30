@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the target technical architecture for the PoseNet demo project. It reflects decisions made during the planning phase and is kept in sync with the as-built code as modules land.
+This document describes the technical architecture of the PoseNet demo project as built. Anything planned but not yet implemented is labelled as planned and links to the decision behind it.
 
 ## Project Vision
 
@@ -17,7 +17,7 @@ The current implementation is pose detection and visualization only. Gesture rec
 The application has five responsibilities, each owned by exactly one module:
 
 1. **Acquire a video stream** from the user's webcam, handling permission and support failures explicitly.
-2. **Run pose estimation** against that stream using the configured provider (BlazePose, per [ADR-0002](adr/0002-initial-body-pose-provider.md)), emitting perception frames as results arrive.
+2. **Run pose estimation** against that stream using the current provider (PoseNet; a move to BlazePose is planned in [ADR-0002](adr/0002-initial-body-pose-provider.md)), emitting a perception frame for each video frame it processes.
 3. **Hold current application state** — the latest perception frame and initialization status — as the single surface other modules read and write through.
 4. **Render** the video and pose overlay to a canvas, driven entirely by current state.
 5. **Reflect status to the user** through accessible DOM elements, independent of canvas rendering.
@@ -31,53 +31,53 @@ The project uses native ES modules (no bundler) and p5.js in global mode. Global
 ### `main.js`
 
 - **Purpose:** Composition root and application bootstrap.
-- **Responsibilities:** Sequence initialization (camera → provider adapter → state → rendering/UI); bind `setup`/`draw` to `window` so p5's global-mode detection finds them; route camera/model failures into shared state.
-- **Dependencies:** `state.js`, `camera.js`, `blazePose.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
+- **Responsibilities:** Sequence initialization (camera → provider adapter → state → rendering/UI); bind `setup`/`draw` to `window` so p5's global-mode detection finds them; route camera, model, and library-loading failures into shared state.
+- **Dependencies:** `state.js`, `camera.js`, `poseNet.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
 - **Public interface:** None. It is the entry point; nothing imports it.
 
 ### `constants.js`
 
 - **Purpose:** Single source of truth for tunable values.
-- **Responsibilities:** Canvas dimensions, target frame rate, confidence threshold, keypoint/skeleton sizing, color values.
+- **Responsibilities:** Canvas dimensions, target frame rate, model-load timeout, confidence threshold, keypoint/skeleton sizing, color values.
 - **Dependencies:** None.
 - **Public interface:** Named constant exports, grouped by concern (dimensions/timing, sizing/thresholds, colors).
 
 ### `state.js`
 
 - **Purpose:** The one shared, mutable surface every other module reads or writes through.
-- **Responsibilities:** Hold the latest perception frame (an immutable snapshot, reference-swapped on update — see the [Perception Frame Schema](specifications/perception-frame-schema.md)) and application status (model-ready flag, camera error message). Derived results (e.g., a future gesture classification) are added as further named fields by their producing modules. Expose explicit named functions for reading and updating each, rather than raw mutable exports.
+- **Responsibilities:** Hold the latest perception frame (an immutable snapshot, reference-swapped on update — see the [Perception Frame Schema](specifications/perception-frame-schema.md)) and application status (model-ready flag, current error message). Derived results (e.g., a future gesture classification) are added as further named fields by their producing modules. Expose explicit named functions for reading and updating each, rather than raw mutable exports.
 - **Dependencies:** None.
-- **Public interface:** A getter and setter per piece of state (latest frame, model-ready flag, camera error).
+- **Public interface:** A getter and setter per piece of state (latest frame, model-ready flag, error message).
 
 Frame *history* deliberately does not live here: temporal consumers own their own buffers until a second such consumer justifies a shared one.
 
 ### `camera.js`
 
 - **Purpose:** Acquire a usable webcam video stream.
-- **Responsibilities:** Feature-detect `getUserMedia` support; request permission; classify failure (unsupported vs. denied) with a specific message; create and size the p5 video capture on success.
-- **Dependencies:** `constants.js` (capture dimensions).
-- **Public interface:** A single function that requests camera access, resolving with a ready video capture or rejecting with a specific failure reason.
+- **Responsibilities:** Feature-detect `getUserMedia` support; open the camera once; classify failure (unsupported, denied, not found, or in use) with a specific message; play the stream in a video element sized to the camera's own frames.
+- **Dependencies:** `constants.js` (preferred capture dimensions).
+- **Public interface:** A single function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user.
 
-### `blazePose.js` (provider adapter)
+### `poseNet.js` (provider adapter)
 
-- **Purpose:** The provider adapter — the only module coupled to the provider SDK ([ADR-0002](adr/0002-initial-body-pose-provider.md)).
-- **Responsibilities:** Initialize the model against a given video capture; convert provider output into perception frames conforming to the schema; write frames into shared state. Provider objects never cross this module's boundary ([ADR-0001](adr/0001-perception-frame-contract.md)).
-- **Dependencies:** `state.js`, plus its own topology descriptor constant.
-- **Public interface:** A single function that starts the provider against a given video capture.
+- **Purpose:** The provider adapter, and the only module coupled to the provider SDK (ml5's PoseNet).
+- **Responsibilities:** Load the model and report a slow or failed load; run detection on successive video frames; convert provider output into perception frames conforming to the schema, with no poses when nobody is visible; write frames into shared state. Provider objects never cross this module's boundary ([ADR-0001](adr/0001-perception-frame-contract.md)).
+- **Dependencies:** `constants.js` (model-load timeout) and `state.js`, plus its own topology descriptor constant.
+- **Public interface:** A function that starts the provider against a given video element, and the topology descriptor `main.js` hands to the renderer.
 
-Named for the provider it wraps, not `detector.js` or a generic abstraction — see Non-goals. During modularization the adapter first wraps the existing PoseNet integration (as `poseNet.js`) and is replaced at the provider swap; a second provider, if ever added, is a sibling adapter emitting the same frames.
+Named for the provider it wraps, not `detector.js` or a generic abstraction; see Non-goals. The planned move to BlazePose ([ADR-0002](adr/0002-initial-body-pose-provider.md)) replaces this adapter with a `blazePose.js` emitting the same frames; a second concurrent provider, if ever added, would be a sibling adapter.
 
 ### `renderer.js`
 
 - **Purpose:** The only module coupled to p5's drawing API; turns current state into pixels.
 - **Responsibilities:** p5 `setup`/`draw`; draw the mirrored video; draw keypoints and skeleton segments that meet the confidence threshold. No status/error text — that is DOM-rendered by `ui.js`.
 - **Dependencies:** `constants.js`, `state.js`.
-- **Public interface:** Exports `setup` and `draw`, which `main.js` binds to `window`.
+- **Public interface:** Exports `setup` and `draw`, which `main.js` calls from the `window` functions p5 looks for.
 
 ### `ui.js`
 
 - **Purpose:** Reflect application state in the accessible DOM, independent of canvas rendering.
-- **Responsibilities:** Update the status/error DOM element's text and visibility based on shared state (camera error, model-ready).
+- **Responsibilities:** Update the status/error DOM element's text and visibility based on shared state (error message, model-ready) and whether the camera is open yet, which `main.js` passes in.
 - **Dependencies:** `state.js`.
 - **Public interface:** A function that synchronizes the DOM status element with current state.
 
@@ -91,7 +91,8 @@ main.js
 ├── camera.js
 │     └── constants.js
 │
-├── blazePose.js (provider adapter)
+├── poseNet.js (provider adapter)
+│     ├── constants.js
 │     └── state.js
 │
 ├── renderer.js
@@ -109,7 +110,7 @@ main.js
 ```
 Camera
   ↓
-Provider adapter (BlazePose)
+Provider adapter (PoseNet)
   ↓
 Shared State (perception frames)
   ↓
@@ -118,7 +119,7 @@ Renderer
 DOM UI
 ```
 
-This diagram simplifies one detail: Renderer and DOM UI are independent, parallel consumers of Shared State, not a sequential pipeline — both read the same state on their own schedule (the p5 draw loop for Renderer, state-change handling for DOM UI) and neither depends on the other. Camera and the provider adapter are producers; Renderer and DOM UI are consumers; Shared State is the only channel between them. No producer calls a consumer directly, and no consumer calls a producer.
+This diagram simplifies one detail: Renderer and DOM UI are independent, parallel consumers of Shared State, not a sequential pipeline. `main.js` runs both from the p5 draw loop, where Renderer redraws every time and DOM UI changes the page only when its message changes. Neither depends on the other. Camera and the provider adapter are producers; Renderer and DOM UI are consumers; Shared State is the only channel between them. No producer calls a consumer directly, and no consumer calls a producer.
 
 ## Design Principles
 
@@ -133,7 +134,7 @@ This diagram simplifies one detail: Renderer and DOM UI are independent, paralle
 - *Trade-offs:* Occasionally requires routing data through `state.js` where a direct call would be shorter to write.
 
 **Shared state introduced only when justified**
-- *Why it exists:* `state.js` exists because pose data arrives asynchronously via a provider callback while `draw()` runs on its own independent per-frame timing — two independently-timed flows that can only communicate through persisted memory, not a direct function call.
+- *Why it exists:* `state.js` exists because pose data arrives asynchronously from the provider adapter's detection loop while `draw()` runs on its own independent per-frame timing — two independently-timed flows that can only communicate through persisted memory, not a direct function call.
 - *Benefits:* Avoids a state-management abstraction before there is a concrete problem it solves; keeps the shared surface small and auditable.
 - *Trade-offs:* The pattern isn't applied uniformly — some data could theoretically flow through direct calls instead — which is a deliberate inconsistency, not an oversight.
 
