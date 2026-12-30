@@ -99,7 +99,7 @@ This document defines how this project is built. Every recommendation below is j
 
 ## Branch Naming
 
-`type/short-description`, using the same type vocabulary as commits (`feat`, `fix`, `refactor`, `docs`, `style`, `perf`, `chore`), so branch names and commit types stay aligned rather than drifting into two naming systems.
+`type/short-description`, using the same type vocabulary as commits (`feat`, `fix`, `refactor`, `docs`, `style`, `perf`, `test`, `chore`), so branch names and commit types stay aligned rather than drifting into two naming systems.
 
 ## Conventional Commit Standards
 
@@ -111,6 +111,7 @@ This document defines how this project is built. Every recommendation below is j
 
 - One objective per PR, stated in the description.
 - The description states what was *not* changed, not only what was.
+- The automated tests pass, and a change in behavior comes with a test for it.
 - A manual testing checklist is included and actually run before the PR is considered ready, not copy-pasted unchecked.
 - Merge strategy is a per-PR judgment call: squash when a PR's commits are just in-progress steps that don't need to survive individually in `main`'s history; regular merge when each commit is independently meaningful.
 
@@ -144,12 +145,24 @@ This document defines how this project is built. Every recommendation below is j
 - Does the diff match exactly what the PR promises — no drive-by renames, formatting, or unrelated cleanup?
 
 **Regression risk**
+- Do the automated tests pass, and does a test cover any new behavior?
 - Was the manual testing checklist actually run?
 - Does the change alter the timing/ordering of async operations in a way that could reintroduce a race condition?
 
-## Manual Testing Strategy
+## Testing Strategy
 
-No test framework is introduced. Testing is manual, deliberately scoped by risk:
+### Automated tests
+
+Run `node --test` in the project folder before every push. It needs Node 22.7 or newer and nothing else. The test runner is part of Node, so there is no dependency to install and no build step.
+
+- **What the tests cover:** camera requests and their failures, the perception frames the provider adapter writes, the status messages, and what is drawn on the canvas.
+- **How they work:** only the outside world is replaced: the page, the camera, p5, and ml5 (see `tests/fakes.js`). The app's own modules run for real, so the tests keep passing when code is reorganized and fail when behavior changes.
+- **When to add one:** with every change in behavior and every bug fix.
+- **What they can't show:** real cameras, real browsers, page layout, and detection quality. Manual testing covers those.
+
+### Manual testing
+
+Manual testing is deliberately scoped by risk:
 
 - **Smoke testing** — non-negotiable for every PR regardless of what it touches: page loads, camera prompts, video appears, at least one keypoint renders. Should take under two minutes.
 - **Regression testing** — when a PR touches a module a previous PR already established a checklist for, re-run that earlier checklist too, not only the new PR's own. Each PR's testing checklist should stay attached to its PR description in git history as a reusable reference.

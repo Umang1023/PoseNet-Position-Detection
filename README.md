@@ -50,6 +50,14 @@ This project is a browser-based, real-time human pose detection and visualizatio
 4. Yellow skeleton lines connect keypoint pairs that both meet that same confidence threshold.
 5. If the camera, a library, or the pose model can't be loaded, an error message appears in the status area below the canvas, and the canvas itself stays blank.
 
+## Running the Tests
+
+```
+node --test
+```
+
+Run it in the project folder. It needs Node 22.7 or newer and nothing to install. The tests replace the camera and both libraries with stand-ins, so they need no webcam and no internet connection.
+
 ## Future Improvements (Scope of Gesture Recognition)
 The current project is limited to pose detection and visualization. Extending it toward gesture or sign language recognition would require substantial additional work not yet started, such as:
 - **Gesture classification**: interpreting sequences of poses/keypoints as discrete gestures.
