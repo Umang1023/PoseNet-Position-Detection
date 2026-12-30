@@ -8,11 +8,13 @@ import {
     KEYPOINT_COLOR,
     SKELETON_COLOR,
 } from './constants.js';
-import { getLatestFrame, isModelReady, getCameraError } from './state.js';
+import { getLatestFrame, isModelReady, getErrorMessage } from './state.js';
 
-/** Creates the canvas inside the page's canvas container and sets the target frame rate. */
+/** Creates the labelled canvas inside the page's canvas container and sets the target frame rate. */
 export function setup() {
-    createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT).parent('canvas-container');
+    const canvas = createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT).parent('canvas-container').elt;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Webcam view with detected pose overlay');
     frameRate(TARGET_FRAME_RATE);
 }
 
@@ -20,11 +22,11 @@ export function setup() {
  * Renders the mirrored video with pose overlays once the camera and model
  * are ready; otherwise clears the canvas and renders nothing, since status
  * messaging now lives in the DOM (see ui.js).
- * @param {p5.Element} [videoCapture] - The active video capture, if the camera is ready.
+ * @param {HTMLVideoElement} [videoCapture] - The active video capture, if the camera is ready.
  * @param {Object} topology - The provider's topology descriptor (landmark names + skeleton connections).
  */
 export function draw(videoCapture, topology) {
-    if (getCameraError() || !videoCapture || !isModelReady()) {
+    if (getErrorMessage() || !videoCapture || !isModelReady()) {
         background(0);
         return;
     }
@@ -37,13 +39,14 @@ export function draw(videoCapture, topology) {
 
 /**
  * Draws the webcam feed mirrored horizontally, like a front-facing camera.
- * @param {p5.Element} videoCapture - The active video capture.
+ * @param {HTMLVideoElement} videoCapture - The active video capture.
  */
 function drawMirroredVideo(videoCapture) {
     translate(width, 0);
     scale(-1, 1);
 
-    image(videoCapture, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    // p5's image() doesn't accept a native video element, so draw it through the canvas context.
+    drawingContext.drawImage(videoCapture, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 }
 
 /**

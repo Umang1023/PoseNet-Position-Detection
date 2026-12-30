@@ -1,6 +1,6 @@
 let latestFrame = null;
 let modelReady = false;
-let cameraError = null;
+let errorMessage = null;
 
 /** @returns {Object|null} The most recent perception frame, or null before the first detection. */
 export function getLatestFrame() {
@@ -22,12 +22,12 @@ export function setModelReady(ready) {
     modelReady = ready;
 }
 
-/** @returns {string|null} The current camera failure message, or null if none. */
-export function getCameraError() {
-    return cameraError;
+/** @returns {string|null} The user-facing message for the current failure, or null if none. */
+export function getErrorMessage() {
+    return errorMessage;
 }
 
-/** @param {string} error */
-export function setCameraError(error) {
-    cameraError = error;
+/** @param {string|null} message - A user-facing failure message, or null to clear it. */
+export function setErrorMessage(message) {
+    errorMessage = message;
 }
