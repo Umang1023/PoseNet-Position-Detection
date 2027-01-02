@@ -1,6 +1,7 @@
 import {
-    CANVAS_WIDTH,
-    CANVAS_HEIGHT,
+    CAMERA_IDEAL_WIDTH,
+    CAMERA_IDEAL_HEIGHT,
+    CANVAS_LONGEST_SIDE,
     TARGET_FRAME_RATE,
     CONFIDENCE_THRESHOLD,
     KEYPOINT_DIAMETER,
@@ -10,9 +11,11 @@ import {
 } from './constants.js';
 import { getLatestFrame, getErrorMessage } from './state.js';
 
+/** @import { PerceptionFrame, Topology } from './state.js' */
+
 /** Creates the labelled canvas inside the page's canvas container and sets the target frame rate. */
 export function setup() {
-    const canvas = createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT).parent('canvas-container').elt;
+    const canvas = createCanvas(CAMERA_IDEAL_WIDTH, CAMERA_IDEAL_HEIGHT).parent('canvas-container').elt;
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Webcam view with detected pose overlay');
     frameRate(TARGET_FRAME_RATE);
@@ -22,8 +25,8 @@ export function setup() {
  * Renders the mirrored video with pose overlays once the camera is ready;
  * otherwise clears the canvas and renders nothing, since status messaging
  * lives in the DOM (see ui.js).
- * @param {HTMLVideoElement} [videoCapture] - The active video capture, if the camera is ready.
- * @param {Object} topology - The provider's topology descriptor (landmark names + skeleton connections).
+ * @param {HTMLVideoElement|undefined} videoCapture - The active video capture, once the camera is ready.
+ * @param {Topology} topology - The provider's topology descriptor (landmark names + skeleton connections).
  */
 export function draw(videoCapture, topology) {
     if (getErrorMessage() || !videoCapture) {
@@ -44,7 +47,7 @@ export function draw(videoCapture, topology) {
  * @param {HTMLVideoElement} videoCapture - The active video capture.
  */
 function matchCanvasToVideo({ videoWidth, videoHeight }) {
-    const scale = CANVAS_WIDTH / Math.max(videoWidth, videoHeight);
+    const scale = CANVAS_LONGEST_SIDE / Math.max(videoWidth, videoHeight);
     const targetWidth = Math.round(videoWidth * scale);
     const targetHeight = Math.round(videoHeight * scale);
 
@@ -70,7 +73,7 @@ function drawMirroredVideo(videoCapture) {
  * Draws an ellipse for each landmark in the frame's first pose that meets
  * the confidence threshold. Landmark coordinates are normalized per the
  * perception frame schema and are scaled to the canvas here.
- * @param {Object} [frame] - The latest perception frame, if one exists yet.
+ * @param {PerceptionFrame|null} frame - The latest perception frame, if one exists yet.
  */
 function drawKeypoints(frame) {
     const landmarks = frame && frame.poses[0] && frame.poses[0].landmarks;
@@ -87,8 +90,8 @@ function drawKeypoints(frame) {
 /**
  * Draws a line for each skeleton connection in the topology whose endpoints
  * both meet the confidence threshold.
- * @param {Object} [frame] - The latest perception frame, if one exists yet.
- * @param {Object} topology - The provider's topology descriptor.
+ * @param {PerceptionFrame|null} frame - The latest perception frame, if one exists yet.
+ * @param {Topology} topology - The provider's topology descriptor.
  */
 function drawSkeleton(frame, topology) {
     const landmarks = frame && frame.poses[0] && frame.poses[0].landmarks;

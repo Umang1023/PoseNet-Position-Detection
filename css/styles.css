@@ -2,13 +2,11 @@
     --color-bg: #ffffff;
     --color-fg: #1a1a1a;
     --color-muted: #666666;
-    --color-accent: #2563eb;
     --color-error: #b91c1c;
 
     --space-1: 0.5rem;
     --space-2: 1rem;
     --space-3: 1.5rem;
-    --space-4: 2.5rem;
 
     /* Room the title, status line, and spacing need, so the canvas can fill the rest of the screen. */
     --non-canvas-height: 9rem;
@@ -21,7 +19,6 @@
         --color-bg: #121212;
         --color-fg: #f0f0f0;
         --color-muted: #a0a0a0;
-        --color-accent: #60a5fa;
         --color-error: #f87171;
     }
 }

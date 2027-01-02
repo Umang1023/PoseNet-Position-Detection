@@ -35,7 +35,7 @@ This document defines how this project is built. Every recommendation below is j
 ## CSS Standards
 
 - One stylesheet (`css/styles.css`) until it exceeds roughly 150–200 lines or covers more than about three unrelated concerns — a concrete trigger to split, not a vague one.
-- A small custom-property token set at `:root`: background/foreground/muted/accent/error colors, a 3–4 step spacing scale, one font stack. This keeps a future palette or spacing change a one-line edit instead of a file-wide search.
+- A small custom-property token set at `:root`: background/foreground/muted/error colors, a 3–4 step spacing scale, one font stack. This keeps a future palette or spacing change a one-line edit instead of a file-wide search.
 - Plain descriptive class names; a lightweight `block--modifier` convention only where a real state variant exists (e.g., an error style on the status element) — not a full BEM system, which is more ceremony than this page's element count needs.
 - Spacing values come exclusively from the custom-property scale, never ad hoc pixels.
 - System font stack (no external font — avoids a network dependency); 2–3 type sizes total.
@@ -56,7 +56,7 @@ This document defines how this project is built. Every recommendation below is j
 ## Naming Conventions
 
 - **Variables/functions:** descriptive, unabbreviated (`videoCapture`, not `vc`); booleans read as predicates (`isModelReady`, not `modelStatus`). Single-letter names only for conventional short-lived loop variables.
-- **Files:** `camelCase.js`, matching the name the primary export is imported as (`poseNet.js` exports something imported as `poseNet`). This matters more than usual here: the development environment is case-insensitive (Windows), but if the project is ever served from a case-sensitive host (e.g., a Linux-based static host), a casing mismatch between an import and a filename works locally and breaks silently on deploy. Consistent casing removes that failure class entirely.
+- **Files:** `camelCase.js`, named after what the module wraps or does (`poseNet.js` wraps PoseNet). This matters more than usual here: the development environment is case-insensitive (Windows), but if the project is ever served from a case-sensitive host (e.g., a Linux-based static host), a casing mismatch between an import and a filename works locally and breaks silently on deploy. Consistent casing removes that failure class entirely.
 - **Constants:** `SCREAMING_SNAKE_CASE`, grouped by concern with blank-line separation.
 - **CSS classes:** plain lowercase, hyphenated, with `--modifier` suffixes for state variants.
 - **Branches and commits:** see Git Workflow below.
@@ -64,6 +64,7 @@ This document defines how this project is built. Every recommendation below is j
 ## Documentation Standards
 
 - JSDoc is required on every exported function: a one-line summary, `@param`/`@returns` when not obvious from the name. Not required on private helpers used only within their own file — the cost of documenting code whose entire implementation is one scroll away outweighs the benefit. JSDoc at a module boundary substitutes for the type information a compiler would otherwise provide; that's exactly where it earns its cost.
+- Shared data shapes are typed once, in `js/state.js`. `jsconfig.json` makes editors such as VS Code check the JSDoc types while you work, and `js/globals.d.ts` tells them what the app uses from p5 and ml5. Nothing is compiled, and the page loads neither file.
 - Comments explain *why*, never *what* — a comment is justified only when the reasoning isn't recoverable by reading the code (a workaround, a browser quirk, a deliberate trade-off).
 - A comment is deleted the moment the code it describes changes underneath it. A stale comment is worse than no comment.
 - `docs/ARCHITECTURE.md` is updated whenever a PR changes the module structure or dependency graph it describes.

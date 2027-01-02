@@ -22,7 +22,7 @@ The application has five responsibilities, each owned by exactly one module:
 4. **Render** the video and pose overlay to a canvas, driven entirely by current state.
 5. **Reflect status to the user** through accessible DOM elements, independent of canvas rendering.
 
-A sixth file, `main.js`, exists purely to wire these five together in the correct order; it contains no detection, rendering, or state logic of its own.
+Two more modules complete the app. `main.js` exists purely to wire these five together in the correct order; it contains no detection, rendering, or state logic of its own. `constants.js` holds the fixed values they share.
 
 The project uses native ES modules (no bundler) and p5.js in global mode. Global mode is retained deliberately — see Design Principles.
 
@@ -38,7 +38,7 @@ The project uses native ES modules (no bundler) and p5.js in global mode. Global
 ### `constants.js`
 
 - **Purpose:** Single source of truth for tunable values.
-- **Responsibilities:** Canvas dimensions, target frame rate, model-load timeout, confidence threshold, keypoint/skeleton sizing, color values.
+- **Responsibilities:** Camera and canvas sizes, target frame rate, perception frame version, model-load timeout, confidence threshold, keypoint/skeleton sizing, color values.
 - **Dependencies:** None.
 - **Public interface:** Named constant exports, grouped by concern (dimensions/timing, sizing/thresholds, colors).
 
@@ -55,7 +55,7 @@ Frame *history* deliberately does not live here: temporal consumers own their ow
 
 - **Purpose:** Acquire a usable webcam video stream.
 - **Responsibilities:** Feature-detect `getUserMedia` support; open the camera once; classify failure (unsupported, denied, not found, in use, or lost while running) with a specific message; play the stream in a video element.
-- **Dependencies:** `constants.js` (preferred capture dimensions).
+- **Dependencies:** `constants.js` (preferred camera size).
 - **Public interface:** A function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user; a function that rejects when the camera is lost; and a function that turns the camera off.
 
 ### `poseNet.js` (provider adapter)

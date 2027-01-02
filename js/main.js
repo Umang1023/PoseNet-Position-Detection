@@ -4,6 +4,7 @@ import { setErrorMessage } from './state.js';
 import { setup, draw } from './renderer.js';
 import { updateStatus } from './ui.js';
 
+/** @type {HTMLVideoElement|undefined} */
 let videoCapture;
 
 /**

@@ -1,6 +1,9 @@
-import { MODEL_LOAD_TIMEOUT_MS } from './constants.js';
+import { MODEL_LOAD_TIMEOUT_MS, PERCEPTION_FRAME_VERSION } from './constants.js';
 import { setErrorMessage, setLatestFrame, setModelReady } from './state.js';
 
+/** @import { Landmark, PerceptionFrame, Topology } from './state.js' */
+
+/** @type {Topology} */
 export const POSENET_17_TOPOLOGY = {
     id: 'posenet-17',
     landmarkNames: [
@@ -20,7 +23,7 @@ export const POSENET_17_TOPOLOGY = {
     ],
 };
 
-// The ml5 PoseNet instance. It never leaves this module, per ADR-0001.
+/** @type {Ml5PoseNet} The ml5 PoseNet instance. It never leaves this module, per ADR-0001. */
 let poseNet;
 
 /**
@@ -87,14 +90,14 @@ function nextFrameTime(videoCapture) {
 
 /**
  * Converts ml5 detections into a perception frame conforming to the schema.
- * @param {Object[]} detections - ml5 PoseNet results, empty when nobody is visible.
+ * @param {Ml5Detection[]} detections - ml5 PoseNet results, empty when nobody is visible.
  * @param {HTMLVideoElement} videoCapture - The video the detections came from.
  * @param {number} timestampMs - Capture time of the video frame.
- * @returns {Object} A perception frame.
+ * @returns {PerceptionFrame} A perception frame.
  */
 function buildFrame(detections, videoCapture, timestampMs) {
     return {
-        schemaVersion: '1.1.0',
+        schemaVersion: PERCEPTION_FRAME_VERSION,
         timestampMs,
         sourceWidth: videoCapture.width,
         sourceHeight: videoCapture.height,
@@ -105,11 +108,12 @@ function buildFrame(detections, videoCapture, timestampMs) {
 
 /**
  * Orders one pose's keypoints by the topology and normalizes their positions.
- * @param {Object} pose - An ml5 PoseNet pose.
+ * @param {Ml5Detection['pose']} pose - An ml5 PoseNet pose.
  * @param {HTMLVideoElement} videoCapture - The video the pose came from.
- * @returns {Array<Object|null>} One landmark per topology entry, null where missing.
+ * @returns {Array<Landmark|null>} One landmark per topology entry, null where missing.
  */
 function buildLandmarks(pose, videoCapture) {
+    /** @type {Array<Landmark|null>} */
     const landmarks = new Array(POSENET_17_TOPOLOGY.landmarkNames.length).fill(null);
 
     for (const keypoint of pose.keypoints) {

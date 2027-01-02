@@ -1,6 +1,6 @@
-import { CANVAS_WIDTH, CANVAS_HEIGHT } from './constants.js';
+import { CAMERA_IDEAL_WIDTH, CAMERA_IDEAL_HEIGHT } from './constants.js';
 
-// Keyed by the standard error names getUserMedia() rejects with.
+/** @type {Record<string, string>} Keyed by the standard error names getUserMedia() rejects with. */
 const CAMERA_ERROR_MESSAGES = {
     NotAllowedError: 'Camera access was denied. Allow it in your browser settings, then reload the page.',
     NotFoundError: 'No camera was found. Connect one, then reload the page.',
@@ -23,7 +23,7 @@ export async function requestCamera() {
         videoCapture.muted = true;
         videoCapture.playsInline = true;
         videoCapture.srcObject = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: CANVAS_WIDTH }, height: { ideal: CANVAS_HEIGHT } },
+            video: { width: { ideal: CAMERA_IDEAL_WIDTH }, height: { ideal: CAMERA_IDEAL_HEIGHT } },
         });
         await videoCapture.play();
         return videoCapture;
@@ -42,7 +42,7 @@ export async function requestCamera() {
  */
 export function watchCamera(videoCapture) {
     return new Promise((resolve, reject) => {
-        videoCapture.srcObject.getTracks()[0].addEventListener('ended', () => {
+        cameraTracks(videoCapture)[0].addEventListener('ended', () => {
             reject(new Error('The camera stopped. Check that it is connected and allowed, then reload the page.'));
         });
     });
@@ -53,5 +53,14 @@ export function watchCamera(videoCapture) {
  * @param {HTMLVideoElement} videoCapture - The video showing the camera, whether or not it was opened.
  */
 export function stopCamera(videoCapture) {
-    videoCapture.srcObject?.getTracks().forEach((track) => track.stop());
+    cameraTracks(videoCapture).forEach((track) => track.stop());
+}
+
+/**
+ * @param {HTMLVideoElement} videoCapture - The video showing the camera.
+ * @returns {MediaStreamTrack[]} The camera's tracks, or none if it was never opened.
+ */
+function cameraTracks(videoCapture) {
+    const stream = /** @type {MediaStream|null|undefined} */ (videoCapture.srcObject);
+    return stream?.getTracks() ?? [];
 }

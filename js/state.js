@@ -1,13 +1,40 @@
+/**
+ * The shapes below follow docs/specifications/perception-frame-schema.md.
+ *
+ * @typedef {Object} Landmark One body point.
+ * @property {number} x - Position across the camera's frame, where 0 to 1 is visible.
+ * @property {number} y - Position down the camera's frame, where 0 to 1 is visible.
+ * @property {number} confidence - How sure the model is, from 0 to 1.
+ *
+ * @typedef {Object} Pose One person.
+ * @property {Array<Landmark|null>} landmarks - In topology order, null where missing.
+ *
+ * @typedef {Object} PerceptionFrame Everyone seen in one camera frame.
+ * @property {string} schemaVersion
+ * @property {number} timestampMs - When the camera captured the frame.
+ * @property {number} sourceWidth - Width of the camera's frame, in pixels.
+ * @property {number} sourceHeight - Height of the camera's frame, in pixels.
+ * @property {{ provider: string, topologyId: string }} source
+ * @property {Pose[]} poses - Empty when nobody is visible.
+ *
+ * @typedef {Object} Topology What a provider's landmarks mean.
+ * @property {string} id
+ * @property {string[]} landmarkNames - Sets the order and number of landmarks.
+ * @property {number[][]} connections - Pairs of landmark indexes that the skeleton joins.
+ */
+
+/** @type {PerceptionFrame|null} */
 let latestFrame = null;
 let modelReady = false;
+/** @type {string|null} */
 let errorMessage = null;
 
-/** @returns {Object|null} The most recent perception frame, or null before the first detection. */
+/** @returns {PerceptionFrame|null} The most recent perception frame, or null before the first detection. */
 export function getLatestFrame() {
     return latestFrame;
 }
 
-/** @param {Object} frame - A perception frame conforming to the schema. */
+/** @param {PerceptionFrame} frame */
 export function setLatestFrame(frame) {
     latestFrame = frame;
 }
