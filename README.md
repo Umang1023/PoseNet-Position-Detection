@@ -17,7 +17,7 @@ This project is a browser-based, real-time human pose detection and visualizatio
 - **Skeleton visualization**: draws lines between detected keypoints.
 - **Mirrored video**: the feed is flipped horizontally so it behaves like a front-facing camera.
 - **Fits the screen**: the canvas takes the camera's shape, so the picture isn't stretched, and it scales to fit phones held upright or sideways.
-- **Loading and error feedback**: an accessible status message below the canvas shows "Waiting for camera access...", "Loading pose model...", or a specific error message (e.g. camera permission denied, no camera found, or the pose model failing to load) instead of failing silently.
+- **Loading and error feedback**: an accessible status message below the canvas shows "Loading pose model...", "Waiting for camera access...", or a specific error message (e.g. camera permission denied, no camera found, or the pose model failing to load) instead of failing silently.
 
 ## Setup Instructions
 
@@ -44,8 +44,8 @@ This project is a browser-based, real-time human pose detection and visualizatio
    Requires a browser with `getUserMedia` (webcam) and `requestVideoFrameCallback` support, which current versions of the major browsers have. WebGL is recommended: without it, PoseNet runs on the CPU and is much slower. If the camera is unavailable or permission is denied, an explanatory message appears in the status area below the canvas, and the canvas itself stays blank.
 
 ## Usage
-1. Open the served page and allow camera access when prompted.
-2. While the PoseNet model loads, a "Loading pose model..." message is shown below the canvas.
+1. Open the served page. While the PoseNet model loads, a "Loading pose model..." message is shown below the canvas.
+2. Allow camera access when prompted. The camera is only on while its picture is in use: it opens after the model has loaded, and turns off if something fails.
 3. Once ready, red dots appear over detected keypoints (head, shoulders, elbows, wrists, etc.) with a confidence score of at least 0.5.
 4. Yellow skeleton lines connect keypoint pairs that both meet that same confidence threshold.
 5. If the camera, a library, or the pose model can't be loaded, an error message appears in the status area below the canvas, and the canvas itself stays blank.
