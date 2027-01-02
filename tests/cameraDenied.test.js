@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     createFakeVideo,
+    installFakeBlazePose,
     installFakeCamera,
-    installFakeMl5,
     installFakeP5,
     installFakePage,
     settle,
@@ -13,7 +13,7 @@ test('the app says why when the camera is denied', async (t) => {
     t.mock.method(console, 'error', () => {});
     const status = installFakePage(createFakeVideo());
     const calls = installFakeP5();
-    installFakeMl5().finishLoading();
+    installFakeBlazePose().finishLoading();
     installFakeCamera(() => {
         throw new DOMException('internal browser error', 'NotAllowedError');
     });

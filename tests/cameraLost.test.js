@@ -3,8 +3,8 @@ import test from 'node:test';
 import {
     createFakeStream,
     createFakeVideo,
+    installFakeBlazePose,
     installFakeCamera,
-    installFakeMl5,
     installFakeP5,
     installFakePage,
     settle,
@@ -15,7 +15,7 @@ test('the app says so when the camera is lost while it runs', async (t) => {
     const stream = createFakeStream();
     const status = installFakePage(createFakeVideo());
     const calls = installFakeP5();
-    installFakeMl5().finishLoading();
+    installFakeBlazePose().finishLoading();
     installFakeCamera(() => stream);
     await import('../js/main.js');
     window.setup();

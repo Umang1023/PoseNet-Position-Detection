@@ -1,8 +1,10 @@
 /**
- * Stand-ins for everything outside the app: the page, the camera, p5, and ml5.
- * The app's own modules always run for real, so the tests check what the app
- * does rather than how its code is organized.
+ * Stand-ins for everything outside the app: the page, the camera, p5, and
+ * MediaPipe. The app's own modules always run for real, so the tests check what
+ * the app does rather than how its code is organized.
  */
+import { registerHooks } from 'node:module';
+import { BLAZEPOSE_33_TOPOLOGY } from '../js/blazePose.js';
 
 const P5_DRAWING_FUNCTIONS = [
     'frameRate', 'background', 'translate', 'scale',
@@ -98,19 +100,63 @@ export function installFakeCamera(answer) {
     Object.defineProperty(navigator, 'mediaDevices', { value: mediaDevices, configurable: true });
 }
 
+let installedModel;
+globalThis.fakeMediaPipe = {
+    FilesetResolver: { forVisionTasks: async (...source) => ({ source }) },
+    PoseLandmarker: { createFromOptions: (engine, options) => installedModel.create(engine, options) },
+};
+
+// Node can't import from a web address, so MediaPipe's is answered with the stand-in above.
+registerHooks({
+    resolve: (specifier, context, next) => (specifier.includes('@mediapipe/tasks-vision')
+        ? { url: 'data:text/javascript,export const { FilesetResolver, PoseLandmarker } = fakeMediaPipe;', format: 'module', shortCircuit: true }
+        : next(specifier, context)),
+});
+
+// The real worker file, run here instead of in a thread of its own.
+globalThis.self = {};
+await import('../js/poseWorker.js');
+
 /**
- * Installs ml5, with a model that loads and detects on command.
+ * Installs MediaPipe, with a model that loads and detects on command.
  * @returns {Object} Call finishLoading() or failLoading() to end the download,
- *   and replace detect() to choose what the model sees.
+ *   and replace detect() to choose what the model sees. `settings` holds what
+ *   the app asked MediaPipe for. Set `canStart` to false for a worker whose
+ *   files can't be downloaded, and `hasWebGL` to false for a browser without it.
  */
-export function installFakeMl5() {
-    const model = { detect: () => [] };
+export function installFakeBlazePose() {
+    const model = { detect: () => [], canStart: true, hasWebGL: true };
     const ready = new Promise((resolve, reject) => {
-        model.finishLoading = () => resolve({ multiPose: async (video) => model.detect(video) });
+        model.finishLoading = () => resolve({
+            detectForVideo: (image, timeMs) => ({ landmarks: model.detect(image, timeMs) }),
+        });
         model.failLoading = (error) => reject(error);
     });
+    model.create = (engine, options) => {
+        model.settings = { engine, ...options };
+        return ready;
+    };
+    installedModel = model;
+    globalThis.OffscreenCanvas = class {
+        getContext = (type) => (type === 'webgl2' && model.hasWebGL ? {} : null);
+    };
 
-    globalThis.ml5 = { poseNet: () => ({ ready }) };
+    globalThis.Worker = class {
+        constructor(url, options) {
+            model.worker = { file: url.pathname.split('/').pop(), ...options };
+            self.postMessage = (data) => this.onmessage({ data: structuredClone(data) });
+        }
+
+        postMessage(data) {
+            if (model.canStart) self.onmessage({ data });
+            else this.onerror({});
+        }
+    };
+    globalThis.createImageBitmap = async ({ videoWidth: width, videoHeight: height }) => {
+        const image = { width, height, isOpen: true, close: () => { image.isOpen = false; } };
+        model.lastImage = image;
+        return image;
+    };
     return model;
 }
 
@@ -147,11 +193,14 @@ export function installFakeP5() {
 }
 
 /**
- * Builds one ml5 detection.
- * @param {Object<string, number[]>} parts - Body parts as [x, y, confidence], in camera pixels.
- * @returns {Object} A detection in ml5's format.
+ * Builds one person, as MediaPipe reports them: always with every landmark.
+ * @param {Object<string, number[]>} parts - Body parts as [x, y, visibility], from 0 to 1
+ *   across the picture. The rest get a visibility of 0.
+ * @returns {Object[]} The person's landmarks in MediaPipe's format.
  */
 export function person(parts) {
-    const keypoints = Object.entries(parts).map(([part, [x, y, score]]) => ({ part, score, position: { x, y } }));
-    return { pose: { keypoints } };
+    return BLAZEPOSE_33_TOPOLOGY.landmarkNames.map((name) => {
+        const [x, y, visibility] = parts[name] ?? [0, 0, 0];
+        return { x, y, z: 0, visibility };
+    });
 }

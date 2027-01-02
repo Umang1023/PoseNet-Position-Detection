@@ -1,9 +1,8 @@
-// What the app uses from p5 and ml5, so that editors can check it.
+// What the app uses from p5 and MediaPipe, so that editors can check it.
 // The page never loads this file.
 
 interface Window {
     p5?: unknown;
-    ml5?: unknown;
     setup: () => void;
     draw: () => void;
 }
@@ -24,15 +23,23 @@ declare function strokeWeight(weight: number): void;
 declare function ellipse(x: number, y: number, width: number, height: number): void;
 declare function line(x1: number, y1: number, x2: number, y2: number): void;
 
-// ml5 0.2.3
-declare const ml5: { poseNet(): { ready: Promise<Ml5PoseNet> } };
+declare module 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs' {
+    interface NormalizedLandmark {
+        x: number;
+        y: number;
+        visibility: number;
+    }
 
-interface Ml5PoseNet {
-    multiPose(video: HTMLVideoElement): Promise<Ml5Detection[]>;
-}
+    class FilesetResolver {
+        static forVisionTasks(basePath: string, useModule: boolean): Promise<object>;
+    }
 
-interface Ml5Detection {
-    pose: {
-        keypoints: Array<{ part: string; score: number; position: { x: number; y: number } }>;
-    };
+    class PoseLandmarker {
+        static createFromOptions(engine: object, options: {
+            baseOptions: { modelAssetPath: string; delegate: 'CPU' | 'GPU' };
+            canvas: OffscreenCanvas;
+            runningMode: 'VIDEO';
+        }): Promise<PoseLandmarker>;
+        detectForVideo(image: ImageBitmap, timestampMs: number): { landmarks: NormalizedLandmark[][] };
+    }
 }

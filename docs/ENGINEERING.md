@@ -26,7 +26,7 @@ This document defines how this project is built. Every recommendation below is j
 
 - Semantic elements (`<header>`, `<main>`, `<footer>`); one `<h1>` per page, no skipped heading levels.
 - Every non-decorative piece of information the user needs exists in the DOM, not only as canvas pixels.
-- One `<script type="module">` entry point; CDN library tags in `<head>` (p5 core, then ml5), with `defer` so the page shows while they download and they still run in order; no inline `<script>` logic.
+- One `<script type="module">` entry point; the p5 library tag in `<head>`, with `defer` so the page shows while it downloads and it still runs before the app; no inline `<script>` logic.
 - Metadata (`charset`, `viewport`, `description`) kept current; `<title>` updated if project scope changes materially.
 - Canvas explicitly parented to a named container (`.parent(...)`), never left to implicitly append to `<body>`.
 - ARIA used only where semantic HTML has no equivalent (`aria-live` qualifies; a `role="button"` on a `<div>` where a real `<button>` would work does not). Wrong ARIA is worse than none.
@@ -46,7 +46,7 @@ This document defines how this project is built. Every recommendation below is j
 ## Module Design Guidelines
 
 - A new module is justified when it has one sentence-describable job that doesn't overlap an existing file's.
-- Dependency direction is strict and one-way: `constants.js` and `state.js` depend on nothing; `camera.js`/`poseNet.js` depend on `constants.js`/`state.js` but never on `renderer.js`/`ui.js`; `renderer.js`/`ui.js` depend on `constants.js`/`state.js` but never directly on `camera.js`/`poseNet.js`. `main.js` alone imports from every layer, since wiring is its job.
+- Dependency direction is strict and one-way: `constants.js` and `state.js` depend on nothing; `camera.js`/`blazePose.js` depend on `constants.js`/`state.js` but never on `renderer.js`/`ui.js`; `renderer.js`/`ui.js` depend on `constants.js`/`state.js` but never directly on `camera.js`/`blazePose.js`. `main.js` alone imports from every layer, since wiring is its job.
 - Module size is a soft signal, not a tool-enforced rule (no linter is introduced for this): roughly 150 lines, or covering more than one responsibility, is the trigger for the author/reviewer to consider a split.
 - Anything tunable belongs in `constants.js`, never hardcoded in a logic file.
 - Rendering decides nothing about what counts as "detected" beyond the confidence score it's handed — that's the detection module's job. This is the seam gesture recognition will use.
@@ -56,7 +56,7 @@ This document defines how this project is built. Every recommendation below is j
 ## Naming Conventions
 
 - **Variables/functions:** descriptive, unabbreviated (`videoCapture`, not `vc`); booleans read as predicates (`modelReady`, not `modelStatus`). Single-letter names only for conventional short-lived loop variables.
-- **Files:** `camelCase.js`, named after what the module wraps or does (`poseNet.js` wraps PoseNet). This matters more than usual here: the development environment is case-insensitive (Windows), but if the project is ever served from a case-sensitive host (e.g., a Linux-based static host), a casing mismatch between an import and a filename works locally and breaks silently on deploy. Consistent casing removes that failure class entirely.
+- **Files:** `camelCase.js`, named after what the module wraps or does (`blazePose.js` wraps BlazePose). This matters more than usual here: the development environment is case-insensitive (Windows), but if the project is ever served from a case-sensitive host (e.g., a Linux-based static host), a casing mismatch between an import and a filename works locally and breaks silently on deploy. Consistent casing removes that failure class entirely.
 - **Constants:** `SCREAMING_SNAKE_CASE`, grouped by concern with blank-line separation.
 - **CSS classes:** plain lowercase, hyphenated, with `--modifier` suffixes for state variants.
 - **Branches and commits:** see Git Workflow below.
@@ -64,7 +64,7 @@ This document defines how this project is built. Every recommendation below is j
 ## Documentation Standards
 
 - JSDoc is required on every exported function: a one-line summary, `@param`/`@returns` when not obvious from the name. Not required on private helpers used only within their own file — the cost of documenting code whose entire implementation is one scroll away outweighs the benefit. JSDoc at a module boundary substitutes for the type information a compiler would otherwise provide; that's exactly where it earns its cost.
-- Shared data shapes are typed once, in `js/state.js`. `jsconfig.json` makes editors such as VS Code check the JSDoc types while you work, and `js/globals.d.ts` tells them what the app uses from p5 and ml5. Nothing is compiled, and the page loads neither file.
+- Shared data shapes are typed once, in `js/state.js`. `jsconfig.json` makes editors such as VS Code check the JSDoc types while you work, and `js/globals.d.ts` tells them what the app uses from p5 and MediaPipe. Nothing is compiled, and the page loads neither file.
 - Comments explain *why*, never *what* — a comment is justified only when the reasoning isn't recoverable by reading the code (a workaround, a browser quirk, a deliberate trade-off).
 - A comment is deleted the moment the code it describes changes underneath it. A stale comment is worse than no comment.
 - `docs/ARCHITECTURE.md` is updated whenever a PR changes the module structure or dependency graph it describes.
@@ -72,7 +72,7 @@ This document defines how this project is built. Every recommendation below is j
 ## Error Handling
 
 - Every failure crossing a boundary outside the app's control (camera permission, missing browser API, model load failure, a CDN library that didn't load) produces a specific, distinguishable message — never a generic "something went wrong."
-- Errors are caught at the point of origin (`camera.js`, `poseNet.js`), not deep inside rendering.
+- Errors are caught at the point of origin (`camera.js`, `blazePose.js`), not deep inside rendering.
 - No silent empty `catch {}` blocks. At minimum, an error is logged and a state field is set that the UI can react to.
 - A caught error always results in a state change the user can observe (via `ui.js`) — catching an error and doing nothing with it is treated as a bug, not a lesser version of handling it.
 
@@ -104,7 +104,7 @@ This document defines how this project is built. Every recommendation below is j
 
 ## Conventional Commit Standards
 
-- Format: `type(scope): subject`, imperative mood, scope naming the module most affected (`camera`, `poseNet`, `renderer`, `state`, `ui`, `html`, `readme`, `architecture`).
+- Format: `type(scope): subject`, imperative mood, scope naming the module most affected (`camera`, `blazePose`, `renderer`, `state`, `ui`, `html`, `readme`, `architecture`).
 - One logical, independently revertible change per commit.
 - A commit within a PR should still make sense in isolation, even if the PR as a whole tells a larger story.
 
@@ -154,10 +154,10 @@ This document defines how this project is built. Every recommendation below is j
 
 ### Automated tests
 
-Run `node --test` in the project folder before every push. It needs Node 22.7 or newer and nothing else. The test runner is part of Node, so there is no dependency to install and no build step.
+Run `node --test` in the project folder before every push. It needs Node 22.15 or newer and nothing else. The test runner is part of Node, so there is no dependency to install and no build step.
 
 - **What the tests cover:** camera requests and their failures, the perception frames the provider adapter writes, the status messages, and what is drawn on the canvas.
-- **How they work:** only the outside world is replaced: the page, the camera, p5, and ml5 (see `tests/fakes.js`). The app's own modules run for real, so the tests keep passing when code is reorganized and fail when behavior changes.
+- **How they work:** only the outside world is replaced: the page, the camera, p5, and MediaPipe (see `tests/fakes.js`). The app's own modules run for real, so the tests keep passing when code is reorganized and fail when behavior changes.
 - **When to add one:** with every change in behavior and every bug fix.
 - **What they can't show:** real cameras, real browsers, page layout, and detection quality. Manual testing covers those.
 
