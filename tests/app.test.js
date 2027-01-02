@@ -77,17 +77,33 @@ test('a session, from opening the page to a failure', async (t) => {
 
     await t.test('draws the first person, without the uncertain points', async () => {
         model.detect = () => [
-            person({ leftShoulder: [160, 240, 0.5], rightShoulder: [480, 240, 0.9], leftElbow: [80, 80, 0.49] }),
+            person({
+                leftShoulder: [160, 240, 0.5],
+                rightShoulder: [480, 200, 0.9],
+                leftElbow: [80, 80, 0.49],
+                leftWrist: [40, 400, 0.9],
+            }),
             person({ nose: [320, 240, 0.9] }),
         ];
         await video.showFrame();
         const drawn = draw();
 
-        assert.deepEqual(callsTo('ellipse', drawn), [['ellipse', 200, 300, 17, 17], ['ellipse', 600, 300, 17, 17]]);
-        assert.deepEqual(callsTo('line', drawn), [['line', 200, 300, 600, 300]]);
+        assert.deepEqual(callsTo('ellipse', drawn), [
+            ['ellipse', 200, 300, 17, 17],
+            ['ellipse', 600, 250, 17, 17],
+            ['ellipse', 50, 500, 17, 17],
+        ]);
+        assert.deepEqual(callsTo('line', drawn), [['line', 200, 300, 600, 250]]);
         assert.deepEqual(callsTo('fill', drawn), [['fill', 255, 0, 0]]);
         assert.deepEqual(callsTo('stroke', drawn), [['stroke', 255, 255, 0]]);
         assert.deepEqual(callsTo('strokeWeight', drawn), [['strokeWeight', 2]]);
+
+        // p5 keeps the last color it was given, so a late one would only show from the next frame on.
+        const names = drawn.map(([name]) => name);
+        const setBeforeDrawing = names.slice(0, names.indexOf('ellipse'));
+        for (const setting of ['fill', 'stroke', 'strokeWeight']) {
+            assert.ok(setBeforeDrawing.includes(setting), `${setting} is set before the first dot`);
+        }
     });
 
     await t.test('removes the overlay when nobody is visible', async () => {

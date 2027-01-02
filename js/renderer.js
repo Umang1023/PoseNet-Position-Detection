@@ -11,7 +11,7 @@ import {
 } from './constants.js';
 import { getAppStatus, getLatestFrame } from './state.js';
 
-/** @import { PerceptionFrame, Topology } from './state.js' */
+/** @import { Landmark, Topology } from './state.js' */
 
 /** Creates the labelled canvas inside the page's canvas container and sets the target frame rate. */
 export function setup() {
@@ -36,9 +36,8 @@ export function draw(videoCapture, topology) {
 
     matchCanvasToVideo(videoCapture);
     drawMirroredVideo(videoCapture);
-    const frame = getLatestFrame();
-    drawKeypoints(frame);
-    drawSkeleton(frame, topology);
+    const landmarks = getLatestFrame()?.poses[0]?.landmarks;
+    if (landmarks) drawPose(landmarks, topology.connections);
 }
 
 /**
@@ -70,41 +69,37 @@ function drawMirroredVideo(videoCapture) {
 }
 
 /**
- * Draws an ellipse for each landmark in the frame's first pose that meets
- * the confidence threshold. Landmark coordinates are normalized per the
- * perception frame schema and are scaled to the canvas here.
- * @param {PerceptionFrame|null} frame - The latest perception frame, if one exists yet.
+ * Draws one person: a dot for each confident landmark, and a line for each
+ * skeleton connection between two of them. Landmark coordinates are normalized
+ * per the perception frame schema and are scaled to the canvas here.
+ * @param {Array<Landmark|null>} landmarks - The person's landmarks, in topology order.
+ * @param {Topology['connections']} connections - Pairs of landmark indexes to join.
  */
-function drawKeypoints(frame) {
-    const landmarks = frame && frame.poses[0] && frame.poses[0].landmarks;
-    if (!landmarks) return;
-
+function drawPose(landmarks, connections) {
+    // The stroke colors both the lines and the ring around each dot.
+    stroke(...SKELETON_COLOR);
+    strokeWeight(SKELETON_STROKE_WEIGHT);
     fill(...KEYPOINT_COLOR);
+
     for (const landmark of landmarks) {
-        if (landmark && landmark.confidence >= CONFIDENCE_THRESHOLD) {
+        if (isConfident(landmark)) {
             ellipse(landmark.x * width, landmark.y * height, KEYPOINT_DIAMETER, KEYPOINT_DIAMETER);
+        }
+    }
+
+    for (const [indexA, indexB] of connections) {
+        const a = landmarks[indexA];
+        const b = landmarks[indexB];
+        if (isConfident(a) && isConfident(b)) {
+            line(a.x * width, a.y * height, b.x * width, b.y * height);
         }
     }
 }
 
 /**
- * Draws a line for each skeleton connection in the topology whose endpoints
- * both meet the confidence threshold.
- * @param {PerceptionFrame|null} frame - The latest perception frame, if one exists yet.
- * @param {Topology} topology - The provider's topology descriptor.
+ * @param {Landmark|null} landmark - A landmark, or null where the model found none.
+ * @returns {landmark is Landmark} Whether it was found with enough confidence to draw.
  */
-function drawSkeleton(frame, topology) {
-    const landmarks = frame && frame.poses[0] && frame.poses[0].landmarks;
-    if (!landmarks) return;
-
-    stroke(...SKELETON_COLOR);
-    strokeWeight(SKELETON_STROKE_WEIGHT);
-
-    for (const [indexA, indexB] of topology.connections) {
-        const a = landmarks[indexA];
-        const b = landmarks[indexB];
-        if (a && b && a.confidence >= CONFIDENCE_THRESHOLD && b.confidence >= CONFIDENCE_THRESHOLD) {
-            line(a.x * width, a.y * height, b.x * width, b.y * height);
-        }
-    }
+function isConfident(landmark) {
+    return landmark !== null && landmark.confidence >= CONFIDENCE_THRESHOLD;
 }
