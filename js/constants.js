@@ -1,8 +1,13 @@
-// The camera is asked for this size. The canvas starts at it, then takes the
-// camera's actual shape, with CANVAS_WIDTH as its longest side.
-export const CANVAS_WIDTH = 800;
-export const CANVAS_HEIGHT = 500;
+// The size asked of the camera, which may deliver another. The canvas starts at it.
+export const CAMERA_IDEAL_WIDTH = 800;
+export const CAMERA_IDEAL_HEIGHT = 500;
+
+// Once the camera is on, the canvas takes its shape, with the longest side this many pixels.
+export const CANVAS_LONGEST_SIDE = 800;
 export const TARGET_FRAME_RATE = 30;
+
+// The version of docs/specifications/perception-frame-schema.md that frames follow.
+export const PERCEPTION_FRAME_VERSION = '1.1.0';
 
 // After this long the user is told the model is slow to load; loading itself continues.
 export const MODEL_LOAD_TIMEOUT_MS = 20000;

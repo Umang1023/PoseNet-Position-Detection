@@ -1,0 +1,38 @@
+// What the app uses from p5 and ml5, so that editors can check it.
+// The page never loads this file.
+
+interface Window {
+    p5?: unknown;
+    ml5?: unknown;
+    setup: () => void;
+    draw: () => void;
+}
+
+// p5 0.7.3 in global mode
+declare const width: number;
+declare const height: number;
+declare const drawingContext: CanvasRenderingContext2D;
+declare function createCanvas(width: number, height: number): { parent(id: string): { elt: HTMLCanvasElement } };
+declare function resizeCanvas(width: number, height: number, noRedraw?: boolean): void;
+declare function frameRate(framesPerSecond: number): void;
+declare function background(gray: number): void;
+declare function translate(x: number, y: number): void;
+declare function scale(x: number, y: number): void;
+declare function fill(...color: number[]): void;
+declare function stroke(...color: number[]): void;
+declare function strokeWeight(weight: number): void;
+declare function ellipse(x: number, y: number, width: number, height: number): void;
+declare function line(x1: number, y1: number, x2: number, y2: number): void;
+
+// ml5 0.2.3
+declare const ml5: { poseNet(): { ready: Promise<Ml5PoseNet> } };
+
+interface Ml5PoseNet {
+    multiPose(video: HTMLVideoElement): Promise<Ml5Detection[]>;
+}
+
+interface Ml5Detection {
+    pose: {
+        keypoints: Array<{ part: string; score: number; position: { x: number; y: number } }>;
+    };
+}

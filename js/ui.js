@@ -1,6 +1,7 @@
 import { getErrorMessage, isModelReady } from './state.js';
 
-const statusElement = document.getElementById('status');
+const statusElement = /** @type {HTMLElement} */ (document.getElementById('status'));
+/** @type {string|null} */
 let lastMessage = null;
 
 /**
