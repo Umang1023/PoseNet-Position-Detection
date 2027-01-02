@@ -26,6 +26,7 @@
 /** @type {PerceptionFrame|null} */
 let latestFrame = null;
 let modelReady = false;
+let cameraReady = false;
 /** @type {string|null} */
 let errorMessage = null;
 
@@ -39,14 +40,26 @@ export function setLatestFrame(frame) {
     latestFrame = frame;
 }
 
-/** @returns {boolean} Whether the pose model has finished loading. */
-export function isModelReady() {
-    return modelReady;
-}
-
-/** @param {boolean} ready */
+/** @param {boolean} ready - Whether the pose model has finished loading. */
 export function setModelReady(ready) {
     modelReady = ready;
+}
+
+/** @param {boolean} ready - Whether the camera is open and its picture is playing. */
+export function setCameraReady(ready) {
+    cameraReady = ready;
+}
+
+/**
+ * The one rule for what the app is doing, so the canvas and the status message
+ * always agree. An error hides everything else, then start-up order applies.
+ * @returns {'error'|'loading-model'|'waiting-for-camera'|'running'}
+ */
+export function getAppStatus() {
+    if (errorMessage) return 'error';
+    if (!modelReady) return 'loading-model';
+    if (!cameraReady) return 'waiting-for-camera';
+    return 'running';
 }
 
 /** @returns {string|null} The user-facing message for the current failure, or null if none. */

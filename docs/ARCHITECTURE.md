@@ -31,7 +31,7 @@ The project uses native ES modules (no bundler) and p5.js in global mode. Global
 ### `main.js`
 
 - **Purpose:** Composition root and application bootstrap.
-- **Responsibilities:** Sequence initialization (canvas → model → camera → detection), so the camera is only on while its picture is in use; turn the camera off when anything fails; bind `setup`/`draw` to `window` so p5's global-mode detection finds them; route camera, model, and library-loading failures into shared state.
+- **Responsibilities:** Sequence initialization (canvas → model → camera → detection), so the camera is only on while its picture is in use; turn the camera off when anything fails; bind `setup`/`draw` to `window` so p5's global-mode detection finds them; record in shared state when the camera is ready, and when the camera, the model, or a library fails.
 - **Dependencies:** `state.js`, `camera.js`, `poseNet.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
 - **Public interface:** None. It is the entry point; nothing imports it.
 
@@ -45,9 +45,9 @@ The project uses native ES modules (no bundler) and p5.js in global mode. Global
 ### `state.js`
 
 - **Purpose:** The one shared, mutable surface every other module reads or writes through.
-- **Responsibilities:** Hold the latest perception frame (an immutable snapshot, reference-swapped on update — see the [Perception Frame Schema](specifications/perception-frame-schema.md)) and application status (model-ready flag, current error message). Derived results (e.g., a future gesture classification) are added as further named fields by their producing modules. Expose explicit named functions for reading and updating each, rather than raw mutable exports.
+- **Responsibilities:** Hold the latest perception frame (an immutable snapshot, reference-swapped on update — see the [Perception Frame Schema](specifications/perception-frame-schema.md)) and what decides the app's status (the current error message, and whether the model and camera are ready). Turn those into one app status, so that every consumer agrees on it. Derived results (e.g., a future gesture classification) are added as further named fields by their producing modules. Expose explicit named functions for reading and updating each, rather than raw mutable exports.
 - **Dependencies:** None.
-- **Public interface:** A getter and setter per piece of state (latest frame, model-ready flag, error message).
+- **Public interface:** A getter and setter for the latest frame and for the error message; a setter each for model and camera readiness; and `getAppStatus()`, which returns whether the app has failed, is loading the model, is waiting for the camera, or is running.
 
 Frame *history* deliberately does not live here: temporal consumers own their own buffers until a second such consumer justifies a shared one.
 
@@ -77,7 +77,7 @@ Named for the provider it wraps, not `detector.js` or a generic abstraction; see
 ### `ui.js`
 
 - **Purpose:** Reflect application state in the accessible DOM, independent of canvas rendering.
-- **Responsibilities:** Update the status/error DOM element's text and visibility based on shared state (error message, model-ready) and whether the camera is open yet, which `main.js` passes in.
+- **Responsibilities:** Update the status/error DOM element's text and visibility based on the app status and error message in shared state.
 - **Dependencies:** `state.js`.
 - **Public interface:** A function that synchronizes the DOM status element with current state.
 
