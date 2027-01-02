@@ -31,7 +31,7 @@ The project uses native ES modules (no bundler) and p5.js in global mode. Global
 ### `main.js`
 
 - **Purpose:** Composition root and application bootstrap.
-- **Responsibilities:** Sequence initialization (camera → provider adapter → state → rendering/UI); bind `setup`/`draw` to `window` so p5's global-mode detection finds them; route camera, model, and library-loading failures into shared state.
+- **Responsibilities:** Sequence initialization (canvas → model → camera → detection), so the camera is only on while its picture is in use; turn the camera off when anything fails; bind `setup`/`draw` to `window` so p5's global-mode detection finds them; route camera, model, and library-loading failures into shared state.
 - **Dependencies:** `state.js`, `camera.js`, `poseNet.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
 - **Public interface:** None. It is the entry point; nothing imports it.
 
@@ -56,14 +56,14 @@ Frame *history* deliberately does not live here: temporal consumers own their ow
 - **Purpose:** Acquire a usable webcam video stream.
 - **Responsibilities:** Feature-detect `getUserMedia` support; open the camera once; classify failure (unsupported, denied, not found, or in use) with a specific message; play the stream in a video element.
 - **Dependencies:** `constants.js` (preferred capture dimensions).
-- **Public interface:** A single function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user.
+- **Public interface:** A function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user, and a function that turns the camera off.
 
 ### `poseNet.js` (provider adapter)
 
 - **Purpose:** The provider adapter, and the only module coupled to the provider SDK (ml5's PoseNet).
 - **Responsibilities:** Load the model and report a slow or failed load; run detection on successive video frames at the camera's current frame size; convert provider output into perception frames conforming to the schema, with no poses when nobody is visible; write frames into shared state. Provider objects never cross this module's boundary ([ADR-0001](adr/0001-perception-frame-contract.md)).
 - **Dependencies:** `constants.js` (model-load timeout) and `state.js`, plus its own topology descriptor constant.
-- **Public interface:** A function that starts the provider against a given video element, and the topology descriptor `main.js` hands to the renderer.
+- **Public interface:** A function that loads the model, a function that detects on a given video element, and the topology descriptor `main.js` hands to the renderer.
 
 Named for the provider it wraps, not `detector.js` or a generic abstraction; see Non-goals. The planned move to BlazePose ([ADR-0002](adr/0002-initial-body-pose-provider.md)) replaces this adapter with a `blazePose.js` emitting the same frames; a second concurrent provider, if ever added, would be a sibling adapter.
 

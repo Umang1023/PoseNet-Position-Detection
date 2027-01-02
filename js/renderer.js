@@ -8,7 +8,7 @@ import {
     KEYPOINT_COLOR,
     SKELETON_COLOR,
 } from './constants.js';
-import { getLatestFrame, isModelReady, getErrorMessage } from './state.js';
+import { getLatestFrame, getErrorMessage } from './state.js';
 
 /** Creates the labelled canvas inside the page's canvas container and sets the target frame rate. */
 export function setup() {
@@ -19,14 +19,14 @@ export function setup() {
 }
 
 /**
- * Renders the mirrored video with pose overlays once the camera and model
- * are ready; otherwise clears the canvas and renders nothing, since status
- * messaging now lives in the DOM (see ui.js).
+ * Renders the mirrored video with pose overlays once the camera is ready;
+ * otherwise clears the canvas and renders nothing, since status messaging
+ * lives in the DOM (see ui.js).
  * @param {HTMLVideoElement} [videoCapture] - The active video capture, if the camera is ready.
  * @param {Object} topology - The provider's topology descriptor (landmark names + skeleton connections).
  */
 export function draw(videoCapture, topology) {
-    if (getErrorMessage() || !videoCapture || !isModelReady()) {
+    if (getErrorMessage() || !videoCapture) {
         background(0);
         return;
     }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    createFakeStream,
     createFakeVideo,
     installFakeCamera,
     installFakeMl5,
@@ -16,6 +17,7 @@ test('a session, from opening the page to a failure', async (t) => {
     const status = installFakePage(video);
     const model = installFakeMl5();
     const calls = installFakeP5();
+    const stream = createFakeStream();
     let allowCamera;
     installFakeCamera(() => new Promise((resolve) => {
         allowCamera = resolve;
@@ -45,22 +47,23 @@ test('a session, from opening the page to a failure', async (t) => {
         ]);
     });
 
-    await t.test('stays blank while it waits for the camera', () => {
+    await t.test('leaves the camera off while the model loads', () => {
+        assert.deepEqual(draw(), [['background', 0]]);
+        assert.equal(status.messages.at(-1), 'Loading pose model...');
+        assert.equal(status.isError, false);
+        assert.equal(allowCamera, undefined, 'the camera was requested too early');
+    });
+
+    await t.test('stays blank while it waits for the camera', async () => {
+        model.finishLoading();
+        await settle();
+
         assert.deepEqual(draw(), [['background', 0]]);
         assert.equal(status.messages.at(-1), 'Waiting for camera access...');
     });
 
-    await t.test('stays blank while the model loads', async () => {
-        allowCamera('camera stream');
-        await settle();
-
-        assert.deepEqual(draw(), [['background', 0]]);
-        assert.equal(status.messages.at(-1), 'Loading pose model...');
-        assert.equal(status.isError, false);
-    });
-
     await t.test('shows the camera picture, mirrored and in its own shape', async () => {
-        model.finishLoading();
+        allowCamera(stream);
         await settle();
 
         assert.deepEqual(draw(), [
@@ -107,7 +110,8 @@ test('a session, from opening the page to a failure', async (t) => {
         assert.deepEqual(callsTo('ellipse', drawn), [['ellipse', 150, 400, 17, 17]]);
     });
 
-    await t.test('goes blank and says why when detection fails', async () => {
+    await t.test('goes blank, says why, and turns the camera off when detection fails', async () => {
+        assert.equal(stream.isOn, true);
         const consoleError = t.mock.method(console, 'error', () => {});
         const cause = new Error('internal ml5 error');
         model.detect = () => {
@@ -119,6 +123,7 @@ test('a session, from opening the page to a failure', async (t) => {
         assert.equal(status.messages.at(-1), 'Pose detection stopped unexpectedly. Reload the page to try again.');
         assert.equal(status.isError, true);
         assert.equal(consoleError.mock.calls[0].arguments[0].cause, cause);
+        assert.equal(stream.isOn, false);
     });
 
     await t.test('writes each status only once, so screen readers do not repeat it', () => {
@@ -126,8 +131,8 @@ test('a session, from opening the page to a failure', async (t) => {
         draw();
 
         assert.deepEqual(status.messages, [
-            'Waiting for camera access...',
             'Loading pose model...',
+            'Waiting for camera access...',
             '',
             'Pose detection stopped unexpectedly. Reload the page to try again.',
         ]);

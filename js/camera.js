@@ -17,8 +17,8 @@ export async function requestCamera() {
         throw new Error('Camera access is not available here. Open the page over HTTPS or localhost in a current browser.');
     }
 
+    const videoCapture = document.createElement('video');
     try {
-        const videoCapture = document.createElement('video');
         // Browsers only allow inline playback without a click when the video is muted.
         videoCapture.muted = true;
         videoCapture.playsInline = true;
@@ -28,7 +28,16 @@ export async function requestCamera() {
         await videoCapture.play();
         return videoCapture;
     } catch (cause) {
+        stopCamera(videoCapture);
         const message = CAMERA_ERROR_MESSAGES[cause.name] ?? 'The camera could not be started. Reload the page to try again.';
         throw new Error(message, { cause });
     }
+}
+
+/**
+ * Turns the camera off.
+ * @param {HTMLVideoElement} videoCapture - The video showing the camera, whether or not it was opened.
+ */
+export function stopCamera(videoCapture) {
+    videoCapture.srcObject?.getTracks().forEach((track) => track.stop());
 }

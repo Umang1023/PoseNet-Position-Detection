@@ -20,19 +20,42 @@ export const POSENET_17_TOPOLOGY = {
     ],
 };
 
+// The ml5 PoseNet instance. It never leaves this module, per ADR-0001.
+let poseNet;
+
 /**
- * Loads PoseNet, then keeps detecting on the given video, writing a perception
- * frame into shared state each time. A frame with no poses is still written, so
- * consumers can tell when nobody is visible.
- * The ml5 PoseNet instance never leaves this module, per ADR-0001.
+ * Loads the model, reporting a slow load without giving up on it.
+ * @returns {Promise<void>} Resolves once detectPoses() can be called, or rejects
+ *   with an Error whose message can be shown to the user.
+ */
+export async function loadPoseNet() {
+    // ml5 0.2.3 never settles its promise when a model file can't be
+    // downloaded, so a timer is the only way to report that.
+    const slowLoadTimer = setTimeout(() => {
+        setErrorMessage('The pose model is taking too long to load. Check your connection, then reload the page.');
+    }, MODEL_LOAD_TIMEOUT_MS);
+
+    try {
+        // Created without a video so that detection runs in detectPoses's loop, not ml5's own.
+        poseNet = await ml5.poseNet().ready;
+        setErrorMessage(null);
+        setModelReady(true);
+    } catch (cause) {
+        throw new Error('The pose model could not be loaded. Check your connection, then reload the page.', { cause });
+    } finally {
+        clearTimeout(slowLoadTimer);
+    }
+}
+
+/**
+ * Keeps detecting on the given video, writing a perception frame into shared
+ * state each time. A frame with no poses is still written, so consumers can
+ * tell when nobody is visible. Needs loadPoseNet() to have finished.
  * @param {HTMLVideoElement} videoCapture - A playing video.
  * @returns {Promise<never>} Runs until it rejects with an Error whose message
  *   can be shown to the user.
  */
-export async function startPoseNet(videoCapture) {
-    const poseNet = await loadModel();
-    setModelReady(true);
-
+export async function detectPoses(videoCapture) {
     try {
         while (true) {
             const timestampMs = await nextFrameTime(videoCapture);
@@ -45,29 +68,6 @@ export async function startPoseNet(videoCapture) {
         }
     } catch (cause) {
         throw new Error('Pose detection stopped unexpectedly. Reload the page to try again.', { cause });
-    }
-}
-
-/**
- * Loads the ml5 PoseNet model, reporting a slow load without giving up on it.
- * @returns {Promise<Object>} Resolves with the ml5 PoseNet instance.
- */
-async function loadModel() {
-    // ml5 0.2.3 never settles its promise when a model file can't be
-    // downloaded, so a timer is the only way to report that.
-    const slowLoadTimer = setTimeout(() => {
-        setErrorMessage('The pose model is taking too long to load. Check your connection, then reload the page.');
-    }, MODEL_LOAD_TIMEOUT_MS);
-
-    try {
-        // Created without a video so that detection runs in startPoseNet's loop, not ml5's own.
-        const poseNet = await ml5.poseNet().ready;
-        setErrorMessage(null);
-        return poseNet;
-    } catch (cause) {
-        throw new Error('The pose model could not be loaded. Check your connection, then reload the page.', { cause });
-    } finally {
-        clearTimeout(slowLoadTimer);
     }
 }
 

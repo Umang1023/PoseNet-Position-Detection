@@ -1,5 +1,5 @@
-import { requestCamera } from './camera.js';
-import { startPoseNet, POSENET_17_TOPOLOGY } from './poseNet.js';
+import { requestCamera, stopCamera } from './camera.js';
+import { detectPoses, loadPoseNet, POSENET_17_TOPOLOGY } from './poseNet.js';
 import { setErrorMessage } from './state.js';
 import { setup, draw } from './renderer.js';
 import { updateStatus } from './ui.js';
@@ -7,16 +7,20 @@ import { updateStatus } from './ui.js';
 let videoCapture;
 
 /**
- * Creates the canvas, then opens the camera and runs PoseNet against it.
- * Failures are stored in shared state, which ui.js shows in the status element.
+ * Creates the canvas, loads PoseNet, then opens the camera and detects on it.
+ * The camera opens last and is turned off on failure, so it is only ever on
+ * while its picture is in use. Failures are stored in shared state, which ui.js
+ * shows in the status element.
  */
 async function initialize() {
     setup();
 
     try {
+        await loadPoseNet();
         videoCapture = await requestCamera();
-        await startPoseNet(videoCapture);
+        await detectPoses(videoCapture);
     } catch (error) {
+        if (videoCapture) stopCamera(videoCapture);
         console.error(error);
         setErrorMessage(error.message);
     }

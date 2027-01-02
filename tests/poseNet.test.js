@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { POSENET_17_TOPOLOGY, startPoseNet } from '../js/poseNet.js';
+import { detectPoses, loadPoseNet, POSENET_17_TOPOLOGY } from '../js/poseNet.js';
 import { getErrorMessage, getLatestFrame } from '../js/state.js';
 import { createFakeVideo, installFakeMl5, person, settle } from './fakes.js';
 
@@ -11,9 +11,9 @@ import { createFakeVideo, installFakeMl5, person, settle } from './fakes.js';
 async function startDetecting(video, people = []) {
     const model = installFakeMl5();
     model.detect = () => people;
-    startPoseNet(video);
     model.finishLoading();
-    await settle();
+    await loadPoseNet();
+    detectPoses(video);
     return model;
 }
 
@@ -101,10 +101,9 @@ test('reads every frame at its own size, which changes when a phone is turned', 
 test('explains a model that fails to load', async () => {
     const cause = new Error('internal ml5 error');
     const model = installFakeMl5();
-    const detecting = startPoseNet(createFakeVideo());
     model.failLoading(cause);
 
-    await assert.rejects(detecting, {
+    await assert.rejects(loadPoseNet(), {
         message: 'The pose model could not be loaded. Check your connection, then reload the page.',
         cause,
     });
@@ -117,13 +116,12 @@ test('explains detection that stops working', async () => {
     model.detect = () => {
         throw cause;
     };
-    const detecting = startPoseNet(video);
-    const rejection = assert.rejects(detecting, {
+    model.finishLoading();
+    await loadPoseNet();
+    const rejection = assert.rejects(detectPoses(video), {
         message: 'Pose detection stopped unexpectedly. Reload the page to try again.',
         cause,
     });
-    model.finishLoading();
-    await settle();
     await video.showFrame();
 
     await rejection;
@@ -132,7 +130,7 @@ test('explains detection that stops working', async () => {
 test('reports a slow download after 20 seconds, and takes it back if the model still loads', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const model = installFakeMl5();
-    startPoseNet(createFakeVideo());
+    loadPoseNet();
 
     t.mock.timers.tick(19_999);
     assert.equal(getErrorMessage(), null);
@@ -146,7 +144,8 @@ test('reports a slow download after 20 seconds, and takes it back if the model s
 
 test('does not warn about a slow download once the model has loaded', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    await startDetecting(createFakeVideo());
+    installFakeMl5().finishLoading();
+    await loadPoseNet();
 
     t.mock.timers.tick(20_000);
 

@@ -16,10 +16,10 @@ export function updateStatus(hasCameraAccess) {
     if (errorMessage) {
         message = errorMessage;
         isError = true;
-    } else if (!hasCameraAccess) {
-        message = 'Waiting for camera access...';
     } else if (!isModelReady()) {
         message = 'Loading pose model...';
+    } else if (!hasCameraAccess) {
+        message = 'Waiting for camera access...';
     }
 
     if (message === lastMessage) return;

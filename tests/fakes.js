@@ -15,6 +15,22 @@ export function settle() {
 }
 
 /**
+ * Creates the camera's stream.
+ * @returns {Object} The stream. `isOn` tells whether the camera is still running.
+ */
+export function createFakeStream() {
+    const stream = {
+        isOn: true,
+        getTracks: () => [{
+            stop() {
+                stream.isOn = false;
+            },
+        }],
+    };
+    return stream;
+}
+
+/**
  * Creates the video element that shows the camera.
  * @param {number} [videoWidth] - Width of the camera's frames.
  * @param {number} [videoHeight] - Height of the camera's frames.
