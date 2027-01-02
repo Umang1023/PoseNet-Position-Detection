@@ -54,9 +54,9 @@ Frame *history* deliberately does not live here: temporal consumers own their ow
 ### `camera.js`
 
 - **Purpose:** Acquire a usable webcam video stream.
-- **Responsibilities:** Feature-detect `getUserMedia` support; open the camera once; classify failure (unsupported, denied, not found, or in use) with a specific message; play the stream in a video element.
+- **Responsibilities:** Feature-detect `getUserMedia` support; open the camera once; classify failure (unsupported, denied, not found, in use, or lost while running) with a specific message; play the stream in a video element.
 - **Dependencies:** `constants.js` (preferred capture dimensions).
-- **Public interface:** A function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user, and a function that turns the camera off.
+- **Public interface:** A function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user; a function that rejects when the camera is lost; and a function that turns the camera off.
 
 ### `poseNet.js` (provider adapter)
 

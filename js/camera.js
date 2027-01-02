@@ -35,6 +35,20 @@ export async function requestCamera() {
 }
 
 /**
+ * Watches for the camera being lost, such as when it is unplugged or its
+ * permission is withdrawn. Turning it off with stopCamera() doesn't count.
+ * @param {HTMLVideoElement} videoCapture - The video showing the camera.
+ * @returns {Promise<never>} Rejects with an Error whose message can be shown to the user.
+ */
+export function watchCamera(videoCapture) {
+    return new Promise((resolve, reject) => {
+        videoCapture.srcObject.getTracks()[0].addEventListener('ended', () => {
+            reject(new Error('The camera stopped. Check that it is connected and allowed, then reload the page.'));
+        });
+    });
+}
+
+/**
  * Turns the camera off.
  * @param {HTMLVideoElement} videoCapture - The video showing the camera, whether or not it was opened.
  */

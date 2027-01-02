@@ -17,15 +17,20 @@ export function settle() {
 /**
  * Creates the camera's stream.
  * @returns {Object} The stream. `isOn` tells whether the camera is still running.
+ *   Call unplug() to lose the camera, which is the only time a browser sends `ended`.
  */
 export function createFakeStream() {
+    const track = new EventTarget();
     const stream = {
         isOn: true,
-        getTracks: () => [{
-            stop() {
-                stream.isOn = false;
-            },
-        }],
+        getTracks: () => [track],
+        unplug() {
+            stream.isOn = false;
+            track.dispatchEvent(new Event('ended'));
+        },
+    };
+    track.stop = () => {
+        stream.isOn = false;
     };
     return stream;
 }

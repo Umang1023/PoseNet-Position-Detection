@@ -1,4 +1,4 @@
-import { requestCamera, stopCamera } from './camera.js';
+import { requestCamera, stopCamera, watchCamera } from './camera.js';
 import { detectPoses, loadPoseNet, POSENET_17_TOPOLOGY } from './poseNet.js';
 import { setErrorMessage } from './state.js';
 import { setup, draw } from './renderer.js';
@@ -18,7 +18,8 @@ async function initialize() {
     try {
         await loadPoseNet();
         videoCapture = await requestCamera();
-        await detectPoses(videoCapture);
+        // Both run until something fails. Detection alone would wait forever for a lost camera's next frame.
+        await Promise.race([detectPoses(videoCapture), watchCamera(videoCapture)]);
     } catch (error) {
         if (videoCapture) stopCamera(videoCapture);
         console.error(error);
