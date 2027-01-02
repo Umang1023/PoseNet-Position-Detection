@@ -26,7 +26,7 @@ This document defines how this project is built. Every recommendation below is j
 
 - Semantic elements (`<header>`, `<main>`, `<footer>`); one `<h1>` per page, no skipped heading levels.
 - Every non-decorative piece of information the user needs exists in the DOM, not only as canvas pixels.
-- One `<script type="module">` entry point; CDN library tags in `<head>` (p5 core, then ml5); no inline `<script>` logic.
+- One `<script type="module">` entry point; CDN library tags in `<head>` (p5 core, then ml5), with `defer` so the page shows while they download and they still run in order; no inline `<script>` logic.
 - Metadata (`charset`, `viewport`, `description`) kept current; `<title>` updated if project scope changes materially.
 - Canvas explicitly parented to a named container (`.parent(...)`), never left to implicitly append to `<body>`.
 - ARIA used only where semantic HTML has no equivalent (`aria-live` qualifies; a `role="button"` on a `<div>` where a real `<button>` would work does not). Wrong ARIA is worse than none.
