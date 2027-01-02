@@ -1,10 +1,10 @@
 import { requestCamera, stopCamera, watchCamera } from './camera.js';
 import { detectPoses, loadPoseNet, POSENET_17_TOPOLOGY } from './poseNet.js';
-import { setErrorMessage } from './state.js';
+import { setCameraReady, setErrorMessage } from './state.js';
 import { setup, draw } from './renderer.js';
 import { updateStatus } from './ui.js';
 
-/** @type {HTMLVideoElement|undefined} */
+/** @type {HTMLVideoElement} The active video capture. It exists once the camera is ready. */
 let videoCapture;
 
 /**
@@ -19,6 +19,7 @@ async function initialize() {
     try {
         await loadPoseNet();
         videoCapture = await requestCamera();
+        setCameraReady(true);
         // Both run until something fails. Detection alone would wait forever for a lost camera's next frame.
         await Promise.race([detectPoses(videoCapture), watchCamera(videoCapture)]);
     } catch (error) {
@@ -33,16 +34,14 @@ if (window.p5 && window.ml5) {
     // this file's top-level declarations are not attached to window, so expose
     // them explicitly. draw is wrapped so renderer.js can receive the video
     // capture and topology descriptor it needs without importing camera.js or
-    // poseNet.js directly, per docs/ARCHITECTURE.md's dependency rules. ui.js
-    // similarly needs to know whether the capture exists yet, which state.js
-    // doesn't track, so main.js supplies it directly.
+    // poseNet.js directly, per docs/ARCHITECTURE.md's dependency rules.
     window.setup = initialize;
     window.draw = () => {
-        updateStatus(Boolean(videoCapture));
+        updateStatus();
         draw(videoCapture, POSENET_17_TOPOLOGY);
     };
 } else {
     // Without both libraries the draw loop never starts, so update the status once here.
     setErrorMessage('A required library could not be loaded. Check your connection or content blocker, then reload the page.');
-    updateStatus(false);
+    updateStatus();
 }

@@ -55,7 +55,7 @@ This document defines how this project is built. Every recommendation below is j
 
 ## Naming Conventions
 
-- **Variables/functions:** descriptive, unabbreviated (`videoCapture`, not `vc`); booleans read as predicates (`isModelReady`, not `modelStatus`). Single-letter names only for conventional short-lived loop variables.
+- **Variables/functions:** descriptive, unabbreviated (`videoCapture`, not `vc`); booleans read as predicates (`modelReady`, not `modelStatus`). Single-letter names only for conventional short-lived loop variables.
 - **Files:** `camelCase.js`, named after what the module wraps or does (`poseNet.js` wraps PoseNet). This matters more than usual here: the development environment is case-insensitive (Windows), but if the project is ever served from a case-sensitive host (e.g., a Linux-based static host), a casing mismatch between an import and a filename works locally and breaks silently on deploy. Consistent casing removes that failure class entirely.
 - **Constants:** `SCREAMING_SNAKE_CASE`, grouped by concern with blank-line separation.
 - **CSS classes:** plain lowercase, hyphenated, with `--modifier` suffixes for state variants.

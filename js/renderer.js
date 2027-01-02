@@ -9,7 +9,7 @@ import {
     KEYPOINT_COLOR,
     SKELETON_COLOR,
 } from './constants.js';
-import { getLatestFrame, getErrorMessage } from './state.js';
+import { getAppStatus, getLatestFrame } from './state.js';
 
 /** @import { PerceptionFrame, Topology } from './state.js' */
 
@@ -22,14 +22,14 @@ export function setup() {
 }
 
 /**
- * Renders the mirrored video with pose overlays once the camera is ready;
+ * Renders the mirrored video with pose overlays while the app is running;
  * otherwise clears the canvas and renders nothing, since status messaging
  * lives in the DOM (see ui.js).
- * @param {HTMLVideoElement|undefined} videoCapture - The active video capture, once the camera is ready.
+ * @param {HTMLVideoElement} videoCapture - The active video capture. Only used while the app is running.
  * @param {Topology} topology - The provider's topology descriptor (landmark names + skeleton connections).
  */
 export function draw(videoCapture, topology) {
-    if (getErrorMessage() || !videoCapture) {
+    if (getAppStatus() !== 'running') {
         background(0);
         return;
     }
