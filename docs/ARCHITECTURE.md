@@ -1,10 +1,10 @@
 # Architecture
 
-This document describes the technical architecture of the PoseNet demo project as built. Anything planned but not yet implemented is labelled as planned and links to the decision behind it.
+This document describes the technical architecture of the pose detection demo as built. Anything planned but not yet implemented is labelled as planned and links to the decision behind it.
 
 ## Project Vision
 
-The project is a browser-based, real-time human pose detection and visualization tool built on p5.js and ml5.js. Its long-term purpose is threefold:
+The project is a browser-based, real-time human pose detection and visualization tool built on p5.js and MediaPipe. Its long-term purpose is threefold:
 
 - A vehicle for learning modern JavaScript practices without the abstraction of a framework or build system.
 - A portfolio-quality codebase: small, readable, and deliberately structured rather than accreted.
@@ -14,15 +14,15 @@ The current implementation is pose detection and visualization only. Gesture rec
 
 ## Architecture Overview
 
-The application has five responsibilities, each owned by exactly one module:
+The application has five responsibilities, each owned by one module:
 
 1. **Acquire a video stream** from the user's webcam, handling permission and support failures explicitly.
-2. **Run pose estimation** against that stream using the current provider (PoseNet; a move to BlazePose is planned in [ADR-0002](adr/0002-initial-body-pose-provider.md)), emitting a perception frame for each video frame it processes.
+2. **Run pose estimation** against that stream using the current provider (MediaPipe BlazePose, chosen in [ADR-0002](adr/0002-initial-body-pose-provider.md)), emitting a perception frame for each video frame it processes.
 3. **Hold current application state** — the latest perception frame and initialization status — as the single surface other modules read and write through.
 4. **Render** the video and pose overlay to a canvas, driven entirely by current state.
 5. **Reflect status to the user** through accessible DOM elements, independent of canvas rendering.
 
-Two more modules complete the app. `main.js` exists purely to wire these five together in the correct order; it contains no detection, rendering, or state logic of its own. `constants.js` holds the fixed values they share.
+Three more modules complete the app. `poseWorker.js` runs the model for the second responsibility, away from the page. `main.js` exists purely to wire these five together in the correct order; it contains no detection, rendering, or state logic of its own. `constants.js` holds the fixed values they share.
 
 The project uses native ES modules (no bundler) and p5.js in global mode. Global mode is retained deliberately — see Design Principles.
 
@@ -32,7 +32,7 @@ The project uses native ES modules (no bundler) and p5.js in global mode. Global
 
 - **Purpose:** Composition root and application bootstrap.
 - **Responsibilities:** Sequence initialization (canvas → model → camera → detection), so the camera is only on while its picture is in use; turn the camera off when anything fails; bind `setup`/`draw` to `window` so p5's global-mode detection finds them; record in shared state when the camera is ready, and when the camera, the model, or a library fails.
-- **Dependencies:** `state.js`, `camera.js`, `poseNet.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
+- **Dependencies:** `state.js`, `camera.js`, `blazePose.js`, `renderer.js`, `ui.js`. It is the only module permitted to depend on all others.
 - **Public interface:** None. It is the entry point; nothing imports it.
 
 ### `constants.js`
@@ -58,14 +58,21 @@ Frame *history* deliberately does not live here: temporal consumers own their ow
 - **Dependencies:** `constants.js` (preferred camera size).
 - **Public interface:** A function that requests camera access, resolving with a playing video element or rejecting with an error whose message can be shown to the user; a function that rejects when the camera is lost; and a function that turns the camera off.
 
-### `poseNet.js` (provider adapter)
+### `blazePose.js` (provider adapter)
 
-- **Purpose:** The provider adapter, and the only module coupled to the provider SDK (ml5's PoseNet).
-- **Responsibilities:** Load the model and report a slow or failed load; run detection on successive video frames at the camera's current frame size; convert provider output into perception frames conforming to the schema, with no poses when nobody is visible; write frames into shared state. Provider objects never cross this module's boundary ([ADR-0001](adr/0001-perception-frame-contract.md)).
-- **Dependencies:** `constants.js` (model-load timeout) and `state.js`, plus its own topology descriptor constant.
+- **Purpose:** The provider adapter. Together with `poseWorker.js`, it is the only code coupled to the provider SDK (MediaPipe).
+- **Responsibilities:** Check that the browser has what MediaPipe needs; start the worker, and report a slow or failed load; run detection on successive video frames at the camera's current frame size; convert provider output into perception frames conforming to the schema, with no poses when nobody is visible; write frames into shared state. Provider objects never cross this module's boundary ([ADR-0001](adr/0001-perception-frame-contract.md)).
+- **Dependencies:** `constants.js` (model-load timeout, perception frame version) and `state.js`, plus its own topology descriptor constant. It starts `poseWorker.js`, and talks to it only through messages.
 - **Public interface:** A function that loads the model, a function that detects on a given video element, and the topology descriptor `main.js` hands to the renderer.
 
-Named for the provider it wraps, not `detector.js` or a generic abstraction; see Non-goals. The planned move to BlazePose ([ADR-0002](adr/0002-initial-body-pose-provider.md)) replaces this adapter with a `blazePose.js` emitting the same frames; a second concurrent provider, if ever added, would be a sibling adapter.
+Named for the provider it wraps, not `detector.js` or a generic abstraction; see Non-goals. A second concurrent provider, if ever added, would be a sibling adapter.
+
+### `poseWorker.js` (provider adapter, worker side)
+
+- **Purpose:** Run the model in a Web Worker. A detection holds up whatever thread it runs on, and the page would stutter if it ran there.
+- **Responsibilities:** Download MediaPipe and the model; detect the landmarks in one picture at a time; answer every message with a result or an error.
+- **Dependencies:** MediaPipe, downloaded from a pinned version on a CDN. It imports nothing else from the app.
+- **Public interface:** The two messages described at the top of the file, used only by `blazePose.js`.
 
 ### `renderer.js`
 
@@ -91,9 +98,10 @@ main.js
 ├── camera.js
 │     └── constants.js
 │
-├── poseNet.js (provider adapter)
+├── blazePose.js (provider adapter)
 │     ├── constants.js
-│     └── state.js
+│     ├── state.js
+│     └── poseWorker.js (by messages only)
 │
 ├── renderer.js
 │     ├── constants.js
@@ -110,7 +118,7 @@ main.js
 ```
 Camera
   ↓
-Provider adapter (PoseNet)
+Provider adapter (BlazePose, in a worker)
   ↓
 Shared State (perception frames)
   ↓

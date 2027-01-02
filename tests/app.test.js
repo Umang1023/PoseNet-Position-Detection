@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { getLatestFrame, setLatestFrame } from '../js/state.js';
 import {
     createFakeStream,
     createFakeVideo,
+    installFakeBlazePose,
     installFakeCamera,
-    installFakeMl5,
     installFakeP5,
     installFakePage,
     person,
@@ -15,7 +16,7 @@ import {
 test('a session, from opening the page to a failure', async (t) => {
     const video = createFakeVideo(640, 480);
     const status = installFakePage(video);
-    const model = installFakeMl5();
+    const model = installFakeBlazePose();
     const calls = installFakeP5();
     const stream = createFakeStream();
     let allowCamera;
@@ -78,22 +79,22 @@ test('a session, from opening the page to a failure', async (t) => {
     await t.test('draws the first person, without the uncertain points', async () => {
         model.detect = () => [
             person({
-                leftShoulder: [160, 240, 0.5],
-                rightShoulder: [480, 200, 0.9],
-                leftElbow: [80, 80, 0.49],
-                leftWrist: [40, 400, 0.9],
+                leftShoulder: [0.25, 0.5, 0.5],
+                rightShoulder: [0.75, 0.25, 0.9],
+                leftElbow: [0.125, 0.125, 0.49],
+                leftWrist: [0.0625, 0.75, 0.9],
             }),
-            person({ nose: [320, 240, 0.9] }),
+            person({ nose: [0.5, 0.5, 0.9] }),
         ];
         await video.showFrame();
         const drawn = draw();
 
         assert.deepEqual(callsTo('ellipse', drawn), [
             ['ellipse', 200, 300, 17, 17],
-            ['ellipse', 600, 250, 17, 17],
-            ['ellipse', 50, 500, 17, 17],
+            ['ellipse', 600, 150, 17, 17],
+            ['ellipse', 50, 450, 17, 17],
         ]);
-        assert.deepEqual(callsTo('line', drawn), [['line', 200, 300, 600, 250]]);
+        assert.deepEqual(callsTo('line', drawn), [['line', 200, 300, 600, 150]]);
         assert.deepEqual(callsTo('fill', drawn), [['fill', 255, 0, 0]]);
         assert.deepEqual(callsTo('stroke', drawn), [['stroke', 255, 255, 0]]);
         assert.deepEqual(callsTo('strokeWeight', drawn), [['strokeWeight', 2]]);
@@ -104,6 +105,16 @@ test('a session, from opening the page to a failure', async (t) => {
         for (const setting of ['fill', 'stroke', 'strokeWeight']) {
             assert.ok(setBeforeDrawing.includes(setting), `${setting} is set before the first dot`);
         }
+    });
+
+    await t.test('leaves out body parts that the model could not place', () => {
+        // BlazePose always places every part, but the frame format lets a model report null instead.
+        const [{ landmarks }] = getLatestFrame().poses;
+        setLatestFrame({ ...getLatestFrame(), poses: [{ landmarks: landmarks.with(11, null) }] });
+        const drawn = draw();
+
+        assert.deepEqual(callsTo('ellipse', drawn), [['ellipse', 600, 150, 17, 17], ['ellipse', 50, 450, 17, 17]]);
+        assert.deepEqual(callsTo('line', drawn), []);
     });
 
     await t.test('removes the overlay when nobody is visible', async () => {
@@ -118,7 +129,7 @@ test('a session, from opening the page to a failure', async (t) => {
 
     await t.test('follows the camera when a phone is turned', async () => {
         Object.assign(video, { videoWidth: 480, videoHeight: 640 });
-        model.detect = () => [person({ nose: [120, 320, 0.9] })];
+        model.detect = () => [person({ nose: [0.25, 0.5, 0.9] })];
         await video.showFrame();
         const drawn = draw();
 
@@ -129,16 +140,15 @@ test('a session, from opening the page to a failure', async (t) => {
     await t.test('goes blank, says why, and turns the camera off when detection fails', async () => {
         assert.equal(stream.isOn, true);
         const consoleError = t.mock.method(console, 'error', () => {});
-        const cause = new Error('internal ml5 error');
         model.detect = () => {
-            throw cause;
+            throw new Error('internal MediaPipe error');
         };
         await video.showFrame();
 
         assert.deepEqual(draw(), [['background', 0]]);
         assert.equal(status.messages.at(-1), 'Pose detection stopped unexpectedly. Reload the page to try again.');
         assert.equal(status.isError, true);
-        assert.equal(consoleError.mock.calls[0].arguments[0].cause, cause);
+        assert.equal(consoleError.mock.calls[0].arguments[0].cause.message, 'internal MediaPipe error');
         assert.equal(stream.isOn, false);
     });
 

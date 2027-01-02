@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-**Status:** PR1 to PR8 are complete and merged. The items under [Deferred Work](#deferred-work) have not been started; of those, only the BlazePose provider move is already decided ([ADR-0002](adr/0002-initial-body-pose-provider.md)).
+**Status:** PR1 to PR8 are complete, and the move to BlazePose that followed them is done ([ADR-0002](adr/0002-initial-body-pose-provider.md)). The items under [Deferred Work](#deferred-work) have not been started.
 
 This document records how the project moved from a single-file `sketch.js` to the architecture described in `docs/ARCHITECTURE.md`, following the standards in `docs/ENGINEERING.md`. The milestones and PR scopes below are kept as they were planned, so the reasoning behind the sequence stays available. For the code as it is now, see `docs/ARCHITECTURE.md`.
 
@@ -127,14 +127,14 @@ PR2 and PR3 both only depend on PR1 and could proceed in parallel; they're seque
 
 Excluded from this roadmap, and why:
 
-- **Gesture recognition / sign-language interpretation.** New feature work requiring a hand/finger-tracking model in addition to PoseNet — a separate scope, not a continuation of this modularization.
+- **Gesture recognition / sign-language interpretation.** New feature work requiring a hand/finger-tracking model in addition to BlazePose — a separate scope, not a continuation of this modularization.
 - **Generic detector abstraction.** Deferred until a second model actually exists; building it now would be exactly the premature generalization `docs/ENGINEERING.md` warns against. (The perception frame contract, [ADR-0001](adr/0001-perception-frame-contract.md), is a data contract, not this abstraction.)
 - **p5 instance mode.** No concrete technical need identified for this project today; revisit only if a second concurrent sketch or an isolated-testing requirement arises.
-- **Provider migration to BlazePose and the accompanying ml5 upgrade.** Decided in [ADR-0002](adr/0002-initial-body-pose-provider.md) — no longer an open question — but sequenced outside this roadmap's PRs: it lands as its own PR at the provider-adapter seam established by PR5/PR6. p5.js version bumps remain a separate, undecided item.
+- **p5.js version bump.** The app uses 0.7.3. Undecided.
 - **Multi-model composition (pose + hands + face).** Requires a compositor joining independently-timed landmarker outputs into coherent frames. Trigger: when hand/face tracking work begins for the sign-language milestone.
 - **Shared frame-history buffer.** Temporal consumers own their own buffers until a second such consumer exists. Trigger: the second consumer needing frame history.
 - **Session-file format specification.** Persisted recordings need a self-describing file format (see the schema's persistence principles). Trigger: when session recording is implemented.
 - **Configuration controls / model selection UI.** No control exists yet to build a UI for; `ui.js` is structured so this becomes a small additive change later, not a redesign.
 - **Runtime statistics / performance metrics.** An additive future module, not part of restructuring the current code.
 - **Session recording / pose data export.** New feature work with its own data-format and UI decisions, out of scope for a structural roadmap.
-- **Automated browser tests and CI.** The app's logic is covered by tests that run with `node --test` (see `docs/ENGINEERING.md`). Testing in real browsers, or running the tests on every push, would add a dependency or infrastructure. Trigger: when the provider migration to BlazePose begins.
+- **Automated browser tests and CI.** The app's logic is covered by tests that run with `node --test` (see `docs/ENGINEERING.md`). Testing in real browsers, or running the tests on every push, would add a dependency or infrastructure. Its trigger, the move to BlazePose, has happened, so this is next. It gets its own PR because of that dependency.

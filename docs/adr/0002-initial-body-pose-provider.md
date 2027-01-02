@@ -32,6 +32,19 @@ Corrections recorded during verification:
 - **YOLO11/v8-Pose** — rejected: no official browser deployment path; AGPL-3.0 default licensing.
 - **Vendor-neutral runtimes** (ONNX Runtime Web and similar) — rejected as a foundation: the tooling burden conflicts with the no-build-tools constraint. They remain available later for experimentation on recorded frames.
 
+## Integration path review (January 2027)
+
+`@mediapipe/tasks-vision` reached 1.0 in July 2026, one of the conditions below for reviewing how the app reaches BlazePose. The provider decision stands. The app uses **`@mediapipe/tasks-vision` 0.10.35 directly, in a Web Worker, on the processor**, instead of going through ml5 first.
+
+- **Not ml5 1.5.1.** Its BlazePose runs on `@tensorflow-models/pose-detection`, or optionally on `@mediapipe/pose`, and neither has changed since 2023. It took about 14 seconds to start, against about 3 for the path chosen here.
+- **Not version 1.0 or later.** Those versions send performance and usage metrics to Google, make the app responsible for its visitors' consent, and document no way to turn this off. Version 0.10.35 is the last one before that, and sent nothing when its network traffic was checked. The cost is that fixes now go into the 1.x versions.
+- **In a worker.** On the page itself, detection cut the picture from 29 to 16 frames a second. In a worker it stays at 30.
+- **On the processor.** The graphics card detects more often (17 to 27 times a second against 15), but needed 10 to 15 seconds on a first visit before the first skeleton appeared. The setting is `delegate` in `js/poseWorker.js`.
+
+Measured on one desktop PC (Xeon w3-2423, RTX A1000) in Chrome and Brave. Phones, Safari, and Firefox have not been measured.
+
+**Review this path again when** 1.x offers a way to turn metrics off, 0.10.35 has a problem that only 1.x fixes, or detection proves too slow on a phone.
+
 ## Revisit conditions
 
 - The gesture/sign-language trajectory is formally abandoned → MoveNet becomes the better fit for what remains.
