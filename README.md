@@ -48,7 +48,7 @@ This project is a browser-based, real-time human pose detection and visualizatio
 2. Allow camera access when prompted. The camera is only on while its picture is in use: it opens after the model has loaded, and turns off if something fails.
 3. Once ready, red dots appear over detected keypoints (head, shoulders, elbows, wrists, etc.) with a confidence score of at least 0.5.
 4. Yellow skeleton lines connect keypoint pairs that both meet that same confidence threshold.
-5. If the camera, a library, or the pose model can't be loaded, an error message appears in the status area below the canvas, and the canvas itself stays blank.
+5. If the camera, a library, or the pose model can't be loaded, or the camera is lost while the app is running, an error message appears in the status area below the canvas, and the canvas itself stays blank.
 
 ## Running the Tests
 
